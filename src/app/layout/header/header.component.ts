@@ -35,7 +35,7 @@ export interface SmartNavItem {
         <button
           type="button"
           (click)="toggleSidebar.emit()"
-          class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl lg:hidden transition-colors"
+          class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl md:hidden transition-colors"
           aria-label="Toggle navigation menu"
           title="Toggle Navigation Menu"
         >

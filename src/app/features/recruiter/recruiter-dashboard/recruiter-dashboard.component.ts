@@ -36,11 +36,11 @@ import { ToastService } from '../../../core/services/toast.service';
       </div>
 
       <!-- Top Recruiter Welcome Hero with Company Logo -->
-      <div class="bg-linear-to-r from-blue-700 via-indigo-700 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-blue-500/15 relative overflow-hidden">
+      <div class="bg-linear-to-r from-blue-700 via-indigo-700 to-slate-900 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/15 relative overflow-hidden">
         <div class="absolute right-0 top-0 w-96 h-96 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
 
         <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 min-w-0">
             <!-- Company Logo Badge with Edit Trigger -->
             <div class="relative group shrink-0">
               <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/15 p-1 backdrop-blur-md border border-white/25 shadow-lg overflow-hidden flex items-center justify-center">
@@ -68,7 +68,7 @@ import { ToastService } from '../../../core/services/toast.service';
               </button>
             </div>
 
-            <div>
+            <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2 mb-2">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white backdrop-blur-xs border border-white/20">
                   <app-icon name="building" [size]="14"></app-icon>
@@ -83,7 +83,7 @@ import { ToastService } from '../../../core/services/toast.service';
                   Edit Brand Logo
                 </button>
               </div>
-              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight break-words">
                 Recruiter & Hiring Workspace
               </h1>
               <p class="text-blue-100 text-sm sm:text-base mt-1.5 max-w-xl leading-relaxed">
@@ -92,7 +92,7 @@ import { ToastService } from '../../../core/services/toast.service';
             </div>
           </div>
 
-          <div class="flex flex-wrap gap-2.5 sm:gap-3">
+          <div class="flex flex-wrap gap-2.5 sm:gap-3 shrink-0">
             <button
               type="button"
               (click)="openLogoModal()"

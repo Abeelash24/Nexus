@@ -17,10 +17,9 @@ import { UserRole } from '../../core/models/user.model';
       class="sidebar bg-white border-r border-slate-200/80 flex flex-col shrink-0 select-none transition-[width] duration-220 ease-[cubic-bezier(0.4,0,0.2,1)]"
       [ngClass]="{
         'fixed left-0 bottom-0 z-40': !isMobile,
-        'h-full': isMobile,
-        'w-[300px] shadow-lg lg:shadow-none': isExpanded(),
-        'w-[76px]': !isExpanded() && !isMobile,
-        'w-72 sm:w-80': isMobile
+        'h-full w-full': isMobile,
+        'w-[300px] shadow-lg lg:shadow-none': isExpanded() && !isMobile,
+        'w-[76px]': !isExpanded() && !isMobile
       }"
       [style.top]="!isMobile ? 'var(--navbar-height, 72px)' : null"
       (mouseenter)="onMouseEnter()"
@@ -36,6 +35,7 @@ import { UserRole } from '../../core/models/user.model';
       >
         <a
           routerLink="/"
+          (click)="onNavClick()"
           class="flex items-center gap-3 w-fit group transition-all"
           [ngClass]="{ 'justify-center': !isExpanded() }"
           title="CareerNexus Home"
@@ -61,7 +61,7 @@ import { UserRole } from '../../core/models/user.model';
           *ngIf="isMobile"
           type="button"
           (click)="closeSidebar.emit()"
-          class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg lg:hidden"
+          class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg md:hidden"
           title="Close sidebar"
           aria-label="Close sidebar"
         >

@@ -35,7 +35,7 @@ export interface MobileNavTab {
   ],
   template: `
     <div
-      class="app-shell h-screen max-h-screen w-full overflow-hidden bg-slate-50 flex flex-col relative select-none"
+      class="app-shell h-screen max-h-screen w-full overflow-hidden overflow-x-hidden bg-slate-50 flex flex-col relative select-none"
       [style.--navbar-height]="layoutService.navbarHeight()"
       [style.--sidebar-width]="layoutService.sidebarWidth()"
     >
@@ -43,18 +43,18 @@ export interface MobileNavTab {
       <app-header (toggleSidebar)="layoutService.toggleMobileSidebar()"></app-header>
 
       <!-- Desktop Fixed Sidebar (positioned below navbar: top = navbarHeight, left = 0, bottom = 0) -->
-      <app-sidebar class="hidden lg:block"></app-sidebar>
+      <app-sidebar class="hidden md:block"></app-sidebar>
 
       <!-- Mobile Drawer Sidebar Backdrop -->
       <div
         *ngIf="layoutService.mobileSidebarOpen()"
-        class="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs lg:hidden transition-opacity"
+        class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm md:hidden transition-opacity"
         (click)="layoutService.closeMobileSidebar()"
       ></div>
 
       <!-- Mobile Slide-out Drawer -->
       <div
-        class="fixed inset-y-0 left-0 z-50 transform lg:hidden transition-transform duration-300 ease-in-out"
+        class="fixed inset-y-0 left-0 z-50 w-72 md:hidden transform transition-transform duration-300 ease-in-out shadow-2xl"
         [ngClass]="layoutService.mobileSidebarOpen() ? 'translate-x-0' : '-translate-x-full'"
       >
         <app-sidebar [isMobile]="true" (closeSidebar)="layoutService.closeMobileSidebar()"></app-sidebar>
@@ -64,7 +64,7 @@ export interface MobileNavTab {
       <div class="main-area flex flex-col min-w-0 overflow-hidden">
         <!-- Scrollable Page Content Area -->
         <div class="main-content flex-1 overflow-y-auto overflow-x-hidden min-w-0 custom-scrollbar">
-          <main class="p-3 sm:p-6 lg:p-8 pb-20 md:pb-6 lg:pb-8 max-w-7xl w-full mx-auto min-w-0">
+          <main class="p-3 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-7xl w-full mx-auto min-w-0">
             <router-outlet></router-outlet>
           </main>
         </div>
@@ -110,6 +110,7 @@ export interface MobileNavTab {
       width: 100%;
       height: 100vh;
       overflow: hidden;
+      overflow-x: hidden;
     }
     .app-shell {
       --navbar-height: 72px;
@@ -123,7 +124,7 @@ export interface MobileNavTab {
       max-height: calc(100vh - var(--navbar-height, 72px));
       transition: margin-left 220ms cubic-bezier(0.4, 0, 0.2, 1), width 220ms cubic-bezier(0.4, 0, 0.2, 1);
     }
-    @media (min-width: 1024px) {
+    @media (min-width: 768px) {
       .main-area {
         margin-left: var(--sidebar-width, 76px);
         width: calc(100% - var(--sidebar-width, 76px));
@@ -140,6 +141,8 @@ export interface MobileNavTab {
       }
       .main-area {
         margin-top: 64px !important;
+        margin-left: 0 !important;
+        width: 100% !important;
         height: calc(100dvh - 64px) !important;
         max-height: calc(100dvh - 64px) !important;
       }

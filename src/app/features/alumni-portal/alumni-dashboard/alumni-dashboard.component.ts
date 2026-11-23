@@ -23,12 +23,12 @@ import { StatCardComponent } from '../../../shared/ui/stat-card.component';
   template: `
     <div class="space-y-8 animate-in fade-in duration-300">
       <!-- Top Welcome Banner -->
-      <div class="bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-800 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-purple-500/15 relative overflow-hidden">
+      <div class="bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-800 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-purple-500/15 relative overflow-hidden">
         <div class="absolute right-0 top-0 w-96 h-96 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
 
         <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div>
-            <div class="flex items-center gap-2 mb-3">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2 mb-3">
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white backdrop-blur-xs border border-white/20">
                 <app-icon name="users" [size]="14"></app-icon>
                 Alumni Mentorship Network
@@ -38,7 +38,7 @@ import { StatCardComponent } from '../../../shared/ui/stat-card.component';
               </span>
             </div>
 
-            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight break-words">
               Welcome back, {{ alumniService.currentAlumni().fullName }} 👋
             </h1>
             <p class="text-purple-100 text-sm sm:text-base mt-1.5 max-w-xl leading-relaxed">

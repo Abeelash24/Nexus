@@ -22,20 +22,20 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
       <!-- ========================================================================= -->
       <!-- SECTION 1: HERO & BASIC STUDENT INFORMATION -->
       <!-- ========================================================================= -->
-      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs relative overflow-hidden">
+      <div class="bg-white rounded-3xl p-4 sm:p-6 lg:p-8 border border-slate-200/80 shadow-xs relative overflow-hidden">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div class="flex flex-col sm:flex-row sm:items-center gap-5">
-            <div class="relative group">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-5 min-w-0">
+            <div class="relative group shrink-0">
               <img
                 *ngIf="student().avatarUrl || student().profilePhoto"
                 [src]="student().avatarUrl || student().profilePhoto"
                 [alt]="student().fullName"
                 (error)="onImgError($event, student().fullName)"
-                class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover border-4 border-slate-100 shadow-md ring-4 ring-blue-50 shrink-0"
+                class="w-20 h-20 sm:w-28 sm:h-28 rounded-3xl object-cover border-4 border-slate-100 shadow-md ring-4 ring-blue-50 shrink-0"
               />
               <div
                 *ngIf="!student().avatarUrl && !student().profilePhoto"
-                class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-linear-to-br from-blue-600 to-indigo-700 text-white font-black text-3xl flex items-center justify-center border-4 border-slate-100 shadow-md ring-4 ring-blue-50 shrink-0"
+                class="w-20 h-20 sm:w-28 sm:h-28 rounded-3xl bg-linear-to-br from-blue-600 to-indigo-700 text-white font-black text-2xl sm:text-3xl flex items-center justify-center border-4 border-slate-100 shadow-md ring-4 ring-blue-50 shrink-0"
               >
                 {{ student().fullName.charAt(0) || 'S' }}
               </div>
@@ -60,9 +60,9 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
               <span class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-white" title="Active Student"></span>
             </div>
 
-            <div>
+            <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2 mb-1.5">
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">{{ student().fullName }}</h1>
+                <h1 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight break-words">{{ student().fullName }}</h1>
                 <app-badge variant="primary" [dot]="true">Class of {{ student().graduationYear }}</app-badge>
                 <app-badge [variant]="student().placementStatus === 'Selected' ? 'success' : 'warning'">
                   {{ student().placementStatus }}
@@ -77,13 +77,13 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
                 </span>
               </div>
 
-              <p class="text-sm font-medium text-slate-600">
+              <p class="text-xs sm:text-sm font-medium text-slate-600 break-words">
                 {{ student().course || 'B.Tech' }} in {{ student().department }} • Roll: <strong class="text-slate-900 font-semibold">{{ student().rollNumber || 'N/A' }}</strong>
                 <span *ngIf="student().batch"> • Batch: {{ student().batch }}</span>
               </p>
 
               <!-- Academic Metrics & Contacts -->
-              <div class="flex flex-wrap items-center gap-4 mt-3 text-xs text-slate-500">
+              <div class="flex flex-wrap items-center gap-3 sm:gap-4 mt-3 text-xs text-slate-500">
                 <span class="flex items-center gap-1.5">
                   <app-icon name="award" [size]="14" customClass="text-blue-600"></app-icon>
                   CGPA: <strong class="text-slate-900 text-sm">{{ (+student().cgpa || 0).toFixed(2) }} / 10.0</strong>
@@ -94,7 +94,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
                 <span *ngIf="student().twelfthPercentage" class="flex items-center gap-1.5">
                   <span class="font-semibold text-slate-700">12th:</span> {{ student().twelfthPercentage }}%
                 </span>
-                <span class="flex items-center gap-1.5 text-slate-600">
+                <span class="flex items-center gap-1.5 text-slate-600 break-all">
                   <app-icon name="mail" [size]="13"></app-icon>
                   {{ student().email }}
                 </span>
@@ -107,16 +107,16 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
           </div>
 
           <!-- Actions -->
-          <div class="flex flex-wrap lg:flex-col gap-2.5 shrink-0">
+          <div class="flex flex-wrap lg:flex-col gap-2.5 shrink-0 w-full lg:w-auto">
             <button
               type="button"
               (click)="openEditModal()"
-              class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-xs flex items-center justify-center gap-2 transition-all hover:scale-[1.02]"
+              class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-xs flex items-center justify-center gap-2 transition-all hover:scale-[1.02]"
             >
               <app-icon name="edit-3" [size]="16"></app-icon>
               Edit Profile
             </button>
-            <label class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors">
+            <label class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors">
               <span *ngIf="isUploadingResume()" class="w-3.5 h-3.5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></span>
               <app-icon *ngIf="!isUploadingResume()" name="upload" [size]="16"></app-icon>
               <span>{{ isUploadingResume() ? 'Uploading...' : 'Upload Resume' }}</span>
@@ -126,7 +126,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
               type="button"
               (click)="downloadResume()"
               [disabled]="isDownloadingResume()"
-              class="px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60"
+              class="w-full sm:w-auto px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60"
             >
               <span *ngIf="isDownloadingResume()" class="w-3.5 h-3.5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></span>
               <app-icon *ngIf="!isDownloadingResume()" name="download" [size]="14"></app-icon>
@@ -144,7 +144,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
         <div class="mt-4 flex flex-wrap gap-4 text-xs font-medium text-slate-600">
           <a *ngIf="student().githubUrl" [href]="student().githubUrl" target="_blank" class="flex items-center gap-1.5 hover:text-slate-900 hover:underline">
             <app-icon name="github" [size]="15"></app-icon>
-            GitHub: <span class="text-blue-600 font-semibold">{{ student().githubUrl }}</span>
+            GitHub: <span class="text-blue-600 font-semibold truncate max-w-[180px] sm:max-w-none">{{ student().githubUrl }}</span>
           </a>
           <a *ngIf="student().linkedinUrl" [href]="student().linkedinUrl" target="_blank" class="flex items-center gap-1.5 text-blue-600 hover:underline">
             <app-icon name="linkedin" [size]="15"></app-icon>
@@ -160,7 +160,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
       <!-- ========================================================================= -->
       <!-- SECTION 1.5: SMART AI RESUME UPLOAD & PROFILE AUTO-FILL ZONE -->
       <!-- ========================================================================= -->
-      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs relative overflow-hidden space-y-5">
+      <div class="bg-white rounded-3xl p-4 sm:p-6 lg:p-8 border border-slate-200/80 shadow-xs relative overflow-hidden space-y-5">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div class="flex items-center gap-2 mb-1.5">
@@ -277,7 +277,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
       <!-- ========================================================================= -->
       <!-- SECTION 2: PLACEMENT READINESS SCORECARD (MATHEMATICAL MODEL) -->
       <!-- ========================================================================= -->
-      <div class="bg-linear-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-indigo-800/40 relative overflow-hidden">
+      <div class="bg-linear-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-4 sm:p-6 lg:p-8 shadow-xl border border-indigo-800/40 relative overflow-hidden">
         <div class="absolute right-0 top-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
 
         <div class="relative z-10 space-y-6">
@@ -399,7 +399,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
       <!-- ========================================================================= -->
       <!-- SECTION 3: SKILLS ANALYSIS & CATEGORIZATION -->
       <!-- ========================================================================= -->
-      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
+      <div class="bg-white rounded-3xl p-4 sm:p-6 lg:p-8 border border-slate-200/80 shadow-xs space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 class="text-lg font-bold text-slate-900">Comprehensive Skills Stack & Domain Analysis</h3>
@@ -513,7 +513,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
       <!-- ========================================================================= -->
       <!-- SECTION 4: COMPANY SKILL MATCH (COMPANY ↔ STUDENT SKILL MATCHING) -->
       <!-- ========================================================================= -->
-      <div id="company-skill-match" class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
+      <div id="company-skill-match" class="bg-white rounded-3xl p-4 sm:p-6 lg:p-8 border border-slate-200/80 shadow-xs space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-100">
           <div>
             <div class="flex items-center gap-2">
@@ -690,7 +690,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
       <!-- ========================================================================= -->
       <!-- SECTION 5: SHORTLISTED & ACTIVE INTERVIEW COMPANIES -->
       <!-- ========================================================================= -->
-      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
+      <div class="bg-white rounded-3xl p-4 sm:p-6 lg:p-8 border border-slate-200/80 shadow-xs space-y-6">
         <div class="flex items-center justify-between">
           <div>
             <div class="flex items-center gap-2">
@@ -754,7 +754,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
       <!-- ========================================================================= -->
       <!-- SECTION 6: COMPANY-BASED STUDENT TASKS -->
       <!-- ========================================================================= -->
-      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
+      <div class="bg-white rounded-3xl p-4 sm:p-6 lg:p-8 border border-slate-200/80 shadow-xs space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-100">
           <div>
             <div class="flex items-center gap-2">
@@ -915,7 +915,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
       <!-- ========================================================================= -->
       <!-- SECTION 7: DYNAMIC TASK COMPLETION ANALYSIS -->
       <!-- ========================================================================= -->
-      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
+      <div class="bg-white rounded-3xl p-4 sm:p-6 lg:p-8 border border-slate-200/80 shadow-xs space-y-6">
         <div>
           <h3 class="text-lg font-bold text-slate-900">Task Completion & Assessment Analytics</h3>
           <p class="text-xs text-slate-500">Live quantitative progress metrics on student technical challenges and mock interviews</p>
@@ -944,7 +944,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
       <!-- ========================================================================= -->
       <!-- SECTION 8: COMPANY-WISE PERFORMANCE BREAKDOWN -->
       <!-- ========================================================================= -->
-      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
+      <div class="bg-white rounded-3xl p-4 sm:p-6 lg:p-8 border border-slate-200/80 shadow-xs space-y-6">
         <div>
           <h3 class="text-lg font-bold text-slate-900">Company-Wise Placement Performance Breakdown</h3>
           <p class="text-xs text-slate-500">Detailed matrix of skill alignment, task execution, and readiness rating for each target company</p>
@@ -1016,7 +1016,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
       <!-- ========================================================================= -->
       <!-- SECTION 9: TECHNICAL PROJECTS SHOWCASE -->
       <!-- ========================================================================= -->
-      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
+      <div class="bg-white rounded-3xl p-4 sm:p-6 lg:p-8 border border-slate-200/80 shadow-xs space-y-6">
         <div class="flex items-center justify-between">
           <div>
             <h3 class="text-lg font-bold text-slate-900">Technical Projects Portfolio</h3>
@@ -1110,7 +1110,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
       <!-- ========================================================================= -->
       <!-- SECTION 10: CERTIFICATIONS & CREDENTIALS -->
       <!-- ========================================================================= -->
-      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
+      <div class="bg-white rounded-3xl p-4 sm:p-6 lg:p-8 border border-slate-200/80 shadow-xs space-y-6">
         <div class="flex items-center justify-between">
           <div>
             <h3 class="text-lg font-bold text-slate-900">Industry Certifications & Verified Credentials</h3>
@@ -1162,7 +1162,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
 
     <!-- Edit Profile Modal -->
     <div *ngIf="showEditModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
-      <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="bg-white rounded-3xl max-w-lg w-full p-4 sm:p-6 lg:p-8 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
           <h3 class="text-lg font-bold text-slate-900">Edit Career Profile</h3>
           <button (click)="showEditModal.set(false)" class="p-1 text-slate-400 hover:text-slate-600">
@@ -1319,7 +1319,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
 
     <!-- Add Project Modal -->
     <div *ngIf="showAddProjectModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
-      <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-4">
+      <div class="bg-white rounded-3xl max-w-lg w-full p-4 sm:p-6 lg:p-8 shadow-2xl border border-slate-200 space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
           <h3 class="text-lg font-bold text-slate-900">Add New Project</h3>
           <button (click)="showAddProjectModal.set(false)" class="p-1 text-slate-400 hover:text-slate-600">
@@ -1393,7 +1393,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
 
     <!-- Modal: Company Skill Match Deep Dive Analysis -->
     <div *ngIf="selectedAnalysisMatch()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-      <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="bg-white rounded-3xl max-w-xl w-full p-4 sm:p-6 lg:p-8 shadow-2xl border border-slate-200 space-y-6 max-h-[90vh] overflow-y-auto custom-scrollbar">
         <!-- Modal Header -->
         <div class="flex items-start justify-between pb-4 border-b border-slate-100">
           <div class="flex items-center gap-3">
@@ -1503,7 +1503,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
     <!-- MODAL: REVIEW & AUTO-FILL EXTRACTED RESUME DATA -->
     <!-- ========================================================================= -->
     <div *ngIf="showReviewModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-      <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="bg-white rounded-3xl max-w-2xl w-full p-4 sm:p-6 lg:p-8 shadow-2xl border border-slate-200 space-y-6 max-h-[90vh] overflow-y-auto custom-scrollbar">
         <!-- Header -->
         <div class="flex items-start justify-between pb-4 border-b border-slate-100">
           <div>

@@ -26,16 +26,16 @@ export type AnalyticsDrawerType = 'placement-rate' | 'average-ctc' | 'pipeline-f
   template: `
     <div class="space-y-8 animate-in fade-in duration-300">
       <!-- Top Admin Banner -->
-      <div class="bg-linear-to-r from-slate-900 via-indigo-950 to-blue-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-slate-950/20 relative overflow-hidden">
+      <div class="bg-linear-to-r from-slate-900 via-indigo-950 to-blue-950 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-slate-950/20 relative overflow-hidden">
         <div class="absolute right-0 top-0 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
 
         <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div>
+          <div class="min-w-0">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-3">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
               Placement Season 2026–2027 Live
             </span>
-            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight break-words">
               Placement Analytics & Officer Command
             </h1>
             <p class="text-slate-300 text-sm sm:text-base mt-1.5 max-w-xl leading-relaxed">
@@ -43,7 +43,7 @@ export type AnalyticsDrawerType = 'placement-rate' | 'average-ctc' | 'pipeline-f
             </p>
           </div>
 
-          <div class="flex flex-wrap gap-2.5">
+          <div class="flex flex-wrap gap-2.5 shrink-0">
             <a
               routerLink="/admin/command-center"
               class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs sm:text-sm shadow-lg flex items-center gap-2 transition-all"
