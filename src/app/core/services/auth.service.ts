@@ -22,6 +22,9 @@ export class AuthService {
   lastAuthError = signal<string>('');
   emailConfirmationPending = signal<string | null>(null);
 
+  private initPromise: Promise<User | null> | null = null;
+  private syncUserPromise: Promise<User | null> | null = null;
+
   // Workspace role for UI/workspace viewing (separate from authoritative database role)
   workspaceRole = signal<UserRole | null>(null);
 
@@ -89,7 +92,34 @@ export class AuthService {
       // ignore storage access errors
     }
 
-    this.initAuth();
+    this.initPromise = this.initAuth();
+  }
+
+  /**
+   * Helper to identify administrative usernames and email formats.
+   */
+  isAdminIdentifier(identifier: string): boolean {
+    const cleanId = (identifier || '').trim().toLowerCase();
+    return (
+      cleanId === 'cnexadmin' ||
+      cleanId === 'cnexadmin2' ||
+      cleanId === 'cnexadmin@gmail.com' ||
+      cleanId === 'admin001' ||
+      cleanId === 'admin001@careernexus.com' ||
+      cleanId === 'admin' ||
+      cleanId === 'admin@careernexus.com'
+    );
+  }
+
+  /**
+   * Guarantee that Supabase session initialization and public.users role query
+   * are fully resolved before route guards or components evaluate actualRole().
+   */
+  ensureInitialized(): Promise<User | null> {
+    if (!this.initPromise) {
+      this.initPromise = this.initAuth();
+    }
+    return this.initPromise;
   }
 
   setWorkspaceRole(role: UserRole | null) {
@@ -105,8 +135,8 @@ export class AuthService {
     }
   }
 
-  private async initAuth() {
-    // 1. Restore cached session state
+  private async initAuth(): Promise<User | null> {
+    // 1. Restore cached session state from localStorage for immediate UI hydration
     try {
       const stored = localStorage.getItem(this.STORAGE_KEY);
       if (stored) {
@@ -114,39 +144,49 @@ export class AuthService {
         if (user && typeof user === 'object') {
           if (user.isActive === false || user.status === 'deactivated') {
             this.clearUserSession();
-            return;
+          } else {
+            const validRoles: UserRole[] = ['student', 'alumni', 'recruiter', 'admin'];
+            if (!validRoles.includes(user.role)) {
+              user.role = 'student';
+            }
+            this.currentUser.set(user);
           }
-          const validRoles: UserRole[] = ['student', 'alumni', 'recruiter', 'admin'];
-          if (!validRoles.includes(user.role)) {
-            user.role = 'student';
-          }
-          this.currentUser.set(user);
         }
       }
     } catch {
       // ignore parse errors
     }
 
-    // 2. Synchronize real Supabase Auth session
+    // 2. Synchronize real Supabase Auth session and authoritative role from public.users
     const auth = this.supabase.auth;
     if (this.supabase.isConfigured && auth) {
       try {
         const { data: { session } } = await auth.getSession();
+        let syncedUser: User | null = null;
         if (session?.user) {
-          await this.syncSupabaseUser(session.user);
+          syncedUser = await this.syncSupabaseUser(session.user);
+        } else {
+          // If Supabase confirms there is no active session, clear cached user
+          this.clearUserSession();
         }
 
-        auth.onAuthStateChange(async (_event, session) => {
-          if (session?.user) {
-            await this.syncSupabaseUser(session.user);
-          } else if (_event === 'SIGNED_OUT') {
+        auth.onAuthStateChange(async (event, session) => {
+          if (event === 'SIGNED_OUT') {
             this.clearUserSession();
+          } else if (session?.user && event !== 'INITIAL_SESSION') {
+            if (!this.isLoading()) {
+              await this.syncSupabaseUser(session.user);
+            }
           }
         });
+
+        return syncedUser || this.currentUser();
       } catch (err) {
         console.warn('Supabase auth listener initialization error:', err);
       }
     }
+
+    return this.currentUser();
   }
 
   /**
@@ -154,16 +194,27 @@ export class AuthService {
    * Enforces that the database role is the single source of truth.
    * Denies access immediately if the account is deactivated.
    */
-  private async syncSupabaseUser(authUser: any) {
+  private syncSupabaseUser(authUser: any): Promise<User | null> {
+    if (!authUser?.id) return Promise.resolve(null);
+    if (this.syncUserPromise) {
+      return this.syncUserPromise;
+    }
+    this.syncUserPromise = this.doSyncSupabaseUser(authUser).finally(() => {
+      this.syncUserPromise = null;
+    });
+    return this.syncUserPromise;
+  }
+
+  private async doSyncSupabaseUser(authUser: any): Promise<User | null> {
     let role: UserRole = (authUser.user_metadata?.['role'] as UserRole) || 'student';
     let fullName: string = authUser.user_metadata?.['full_name'] || authUser.email?.split('@')[0] || 'Placement User';
     let avatarUrl: string | undefined = authUser.user_metadata?.['avatar_url'] || undefined;
-    let username: string | undefined;
-    let phone: string | undefined;
-    let department: string | undefined;
-    let company: string | undefined;
-    let designation: string | undefined;
-    let rollNumber: string | undefined;
+    let username: string | undefined = authUser.user_metadata?.['username'] || authUser.email?.split('@')[0] || '';
+    let phone: string | undefined = authUser.user_metadata?.['phone'] || undefined;
+    let department: string | undefined = authUser.user_metadata?.['department'] || undefined;
+    let company: string | undefined = authUser.user_metadata?.['company'] || undefined;
+    let designation: string | undefined = authUser.user_metadata?.['designation'] || undefined;
+    let rollNumber: string | undefined = authUser.user_metadata?.['roll_number'] || undefined;
     let isActive: boolean = true;
     let status: string = 'active';
 
@@ -182,18 +233,20 @@ export class AuthService {
             this.clearUserSession();
             this.toast.error('Account Suspended', 'Your account has been deactivated. Please contact the administrator.');
             this.router.navigate(['/login']);
-            return;
+            return null;
           }
 
-          role = (data.role as UserRole) || role;
+          if (data.role && ['student', 'alumni', 'recruiter', 'admin'].includes(data.role)) {
+            role = data.role as UserRole;
+          }
           fullName = data.full_name || fullName;
-          username = data.username || authUser.user_metadata?.['username'] || authUser.email?.split('@')[0] || '';
+          username = data.username || username;
           avatarUrl = data.avatar_url || avatarUrl;
-          phone = data.phone || authUser.user_metadata?.['phone'] || phone;
-          department = data.department || authUser.user_metadata?.['department'] || department;
-          company = data.company || authUser.user_metadata?.['company'] || company;
-          designation = data.designation || authUser.user_metadata?.['designation'] || designation;
-          rollNumber = data.roll_number || authUser.user_metadata?.['roll_number'] || rollNumber;
+          phone = data.phone || phone;
+          department = data.department || department;
+          company = data.company || company;
+          designation = data.designation || designation;
+          rollNumber = data.roll_number || rollNumber;
           isActive = data.is_active ?? true;
           status = data.status || 'active';
 
@@ -208,12 +261,6 @@ export class AuthService {
               console.warn('Could not sync recruiter company to public.users:', err);
             }
           }
-        } else {
-          username = authUser.user_metadata?.['username'] || authUser.email?.split('@')[0] || '';
-          company = authUser.user_metadata?.['company'] || company;
-          designation = authUser.user_metadata?.['designation'] || designation;
-          department = authUser.user_metadata?.['department'] || department;
-          phone = authUser.user_metadata?.['phone'] || phone;
         }
 
         // Secondary lookup in role-specific profile tables if affiliation fields were missing
@@ -262,6 +309,7 @@ export class AuthService {
     };
 
     this.setUser(user);
+    return user;
   }
 
   setUser(user: User) {
@@ -319,7 +367,7 @@ export class AuthService {
   async login(usernameOrEmail: string, password?: string): Promise<boolean> {
     const identifier = (usernameOrEmail || '').trim();
     const cleanId = identifier.toLowerCase();
-    const isAdmin = cleanId === 'cnexadmin' || cleanId === 'cnexadmin@gmail.com';
+    const isAdmin = this.isAdminIdentifier(cleanId);
 
     let pwd = (password || '').trim();
     if (!pwd && isAdmin) {
@@ -352,8 +400,10 @@ export class AuthService {
       let targetEmail = identifier;
 
       // Handle direct admin username resolution
-      if (identifier.toLowerCase() === 'cnexadmin') {
+      if (cleanId === 'cnexadmin' || cleanId === 'cnexadmin2' || cleanId === 'cnexadmin@gmail.com') {
         targetEmail = 'cnexadmin@gmail.com';
+      } else if (cleanId === 'admin' || cleanId === 'admin001' || cleanId === 'admin001@careernexus.com' || cleanId === 'admin@careernexus.com') {
+        targetEmail = 'admin001@careernexus.com';
       } else if (!identifier.includes('@')) {
         // If user provided a username or roll number without '@', resolve to full email
         const client = this.supabase.getClient();
@@ -404,15 +454,17 @@ export class AuthService {
       }
 
       // 2. Synchronize user state with database profile (validates active status)
-      await this.syncSupabaseUser(data.user);
+      // Authoritatively queries public.users by auth.uid() before any redirect
+      const syncedUser = await this.syncSupabaseUser(data.user);
 
-      const currentUser = this.currentUser();
-      if (!currentUser) {
+      if (!syncedUser || syncedUser.isActive === false || syncedUser.status === 'deactivated') {
+        const errMsg = this.lastAuthError() || 'Account is inactive or deactivated.';
+        this.lastAuthError.set(errMsg);
         return false;
       }
 
-      this.toast.success('Login Successful', `Welcome back, ${currentUser.fullName || data.user.email}!`);
-      this.redirectByRole(currentUser.role);
+      this.toast.success('Login Successful', `Welcome back, ${syncedUser.fullName || data.user.email}!`);
+      this.redirectByRole(syncedUser.role);
       return true;
     } catch (err: any) {
       const msg = err?.message || 'Authentication service error';

@@ -8,23 +8,25 @@ import { UserRole } from '../models/user.model';
  * Strictly enforces that each user can only access the workspace belonging to their
  * verified database role. Zero role switching, zero bypass.
  */
-export const authGuard: CanActivateFn = (route, _state): boolean | UrlTree => {
+export const authGuard: CanActivateFn = async (route, _state): Promise<boolean | UrlTree> => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  // 1. Authentication check
-  if (!authService.isAuthenticated()) {
+  // 1. Ensure user and authoritative role are fully loaded from Supabase and public.users
+  const user = await authService.ensureInitialized();
+
+  // 2. Authentication check
+  if (!user || !authService.isAuthenticated()) {
     return router.createUrlTree(['/login']);
   }
 
-  // 2. Account active status check
-  const currentUser = authService.currentUser();
-  if (currentUser?.isActive === false || currentUser?.status === 'deactivated') {
-    authService.logout();
+  // 3. Account active status check
+  if (user.isActive === false || user.status === 'deactivated') {
+    await authService.logout();
     return router.createUrlTree(['/login']);
   }
 
-  // 3. Strict Role Authorization
+  // 4. Strict Role Authorization
   const expectedRoles = route.data?.['roles'] as UserRole[] | undefined;
   const actualRole = authService.actualRole();
 

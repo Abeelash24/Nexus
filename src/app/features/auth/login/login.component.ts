@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -205,7 +205,7 @@ import { IconComponent } from '../../../shared/icons/icon.component';
     </div>
   `
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   authService = inject(AuthService);
   toast = inject(ToastService);
 
@@ -218,8 +218,15 @@ export class LoginComponent {
   localError = '';
 
   get isAdminIdentifier(): boolean {
-    const id = (this.identifier || '').trim().toLowerCase();
-    return id === 'cnexadmin' || id === 'cnexadmin@gmail.com';
+    return this.authService.isAdminIdentifier(this.identifier);
+  }
+
+  async ngOnInit() {
+    this.clearErrors();
+    const user = await this.authService.ensureInitialized();
+    if (user && this.authService.isAuthenticated()) {
+      this.authService.redirectByRole(this.authService.actualRole());
+    }
   }
 
   clearErrors() {
