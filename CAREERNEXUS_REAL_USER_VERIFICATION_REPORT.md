@@ -213,6 +213,8 @@ npm run build
   2. No confirmation email is dispatched, completely circumventing the `over_email_send_rate_limit` rate limiting issue.
   3. The user can immediately sign in with their temporary credentials via `AuthService.login()`.
   4. Global Email Confirmations remain safely enabled for any public self-registration.
+  <img width="1920" height="1140" alt="Screenshot 2026-10-01 222446" src="https://github.com/user-attachments/assets/ad4c4f01-1ce8-4dbd-9e7a-8886cf30f674" />
+
 
 ### Deployment Instructions:
 To complete pushing the function to the live Supabase cloud project:
