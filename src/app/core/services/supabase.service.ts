@@ -10,14 +10,36 @@ export class SupabaseService {
   public readonly isConfigured: boolean;
 
   constructor() {
-    this.isConfigured = !!(
-      environment.supabaseUrl &&
-      environment.supabaseKey
-    );
+    const cleanUrl = this.sanitizeEnvValue(environment.supabaseUrl);
+    const cleanKey = this.sanitizeEnvValue(environment.supabaseKey);
+
+    const isPlaceholderUrl =
+      !cleanUrl ||
+      /your[-_]?supabase|placeholder|example\.com/i.test(cleanUrl);
+    const hasValidHttps = cleanUrl.startsWith('https://');
+
+    if (isPlaceholderUrl || !hasValidHttps) {
+      console.warn(
+        '[SupabaseService] Invalid or missing SUPABASE_URL in environment configuration. ' +
+        'Ensure environment.supabaseUrl is set to a valid https:// URL (e.g., https://<project-ref>.supabase.co).'
+      );
+    }
+
+    const isPlaceholderKey =
+      !cleanKey ||
+      /your[-_]?supabase|placeholder/i.test(cleanKey);
+
+    if (isPlaceholderKey) {
+      console.warn(
+        '[SupabaseService] Missing or placeholder SUPABASE_ANON_KEY in environment configuration.'
+      );
+    }
+
+    this.isConfigured = !isPlaceholderUrl && hasValidHttps && !isPlaceholderKey;
 
     if (this.isConfigured) {
       try {
-        this.client = createClient(environment.supabaseUrl, environment.supabaseKey, {
+        this.client = createClient(cleanUrl, cleanKey, {
           auth: {
             persistSession: true,
             autoRefreshToken: true,
@@ -33,6 +55,11 @@ export class SupabaseService {
         console.warn('Supabase client initialization warning:', err);
       }
     }
+  }
+
+  private sanitizeEnvValue(value?: string | null): string {
+    if (!value) return '';
+    return value.trim().replace(/^['"]+|['"]+$/g, '').trim();
   }
 
   getClient(): SupabaseClient | null {

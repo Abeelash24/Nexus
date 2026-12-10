@@ -447,7 +447,7 @@ export class AuthService {
       });
 
       if (error || !data.session || !data.user) {
-        const errMsg = error?.message || 'Invalid email or password.';
+        const errMsg = this.formatAuthError(error, 'Invalid email or password.');
         this.lastAuthError.set(errMsg);
         this.toast.error('Authentication Failed', errMsg);
         return false;
@@ -467,7 +467,7 @@ export class AuthService {
       this.redirectByRole(syncedUser.role);
       return true;
     } catch (err: any) {
-      const msg = err?.message || 'Authentication service error';
+      const msg = this.formatAuthError(err, 'Authentication service error');
       this.lastAuthError.set(msg);
       this.toast.error('Login Error', msg);
       return false;
@@ -527,12 +527,17 @@ export class AuthService {
 
     const safeRole: UserRole = (data.role === 'alumni' || data.role === 'recruiter') ? data.role : 'student';
     const cleanEmail = data.email.trim().toLowerCase();
+    const emailRedirectTo =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : undefined;
 
     try {
       const { data: authData, error } = await this.supabase.auth.signUp({
         email: cleanEmail,
         password: data.password,
         options: {
+          ...(emailRedirectTo ? { emailRedirectTo } : {}),
           data: {
             full_name: data.fullName.trim(),
             role: safeRole,
@@ -545,8 +550,9 @@ export class AuthService {
       });
 
       if (error) {
-        this.lastAuthError.set(error.message);
-        this.toast.error('Registration Failed', error.message);
+        const errMsg = this.formatAuthError(error, 'Registration failed.');
+        this.lastAuthError.set(errMsg);
+        this.toast.error('Registration Failed', errMsg);
         return false;
       }
 
@@ -569,13 +575,17 @@ export class AuthService {
         }
 
         if (activeSessionUser) {
-          await this.syncSupabaseUser(activeSessionUser);
+          try {
+            await this.syncSupabaseUser(activeSessionUser);
+          } catch (syncErr) {
+            console.warn('Non-blocking profile sync warning after signUp:', syncErr);
+          }
           this.toast.success('Account Created', `Welcome to CareerNexus, ${data.fullName}!`);
           this.redirectByRole(safeRole);
           return true;
         }
 
-        // If session is still null (e.g. email confirmation required)
+        // If session is still null (e.g. email confirmation required), do not fail registration
         this.emailConfirmationPending.set(cleanEmail);
         const confirmNotice = `Account created! If verification is required, please check ${cleanEmail} before signing in.`;
         this.toast.info('Verification Required', confirmNotice);
@@ -585,13 +595,32 @@ export class AuthService {
 
       return false;
     } catch (err: any) {
-      const msg = err?.message || 'Registration service error';
+      const msg = this.formatAuthError(err, 'Registration service error');
       this.lastAuthError.set(msg);
       this.toast.error('Registration Error', msg);
       return false;
     } finally {
       this.isLoading.set(false);
     }
+  }
+
+  /**
+   * Convert low-level network/fetch exceptions (e.g. paused Supabase project or offline state)
+   * into an actionable message for the user.
+   */
+  formatAuthError(err: any, fallback: string): string {
+    const rawMsg = typeof err === 'string' ? err : err?.message || '';
+    const errName = err?.name || '';
+    const isNetworkFailure =
+      errName === 'AuthRetryableFetchError' ||
+      err instanceof TypeError ||
+      /failed to fetch|networkerror|network request failed|load failed|fetch/i.test(rawMsg);
+
+    if (isNetworkFailure) {
+      return 'Cannot reach the server. Please check your connection or wait 1–2 minutes while the database wakes up.';
+    }
+
+    return rawMsg || fallback;
   }
 
   async logout() {

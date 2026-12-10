@@ -398,7 +398,10 @@ export class RegisterComponent {
         this.localError = this.authService.lastAuthError() || 'Registration could not be completed. Please check your details and try again.';
       }
     } catch (err: any) {
-      const msg = err?.message || 'An unexpected error occurred during registration. Please try again.';
+      const msg = this.authService.formatAuthError(
+        err,
+        'An unexpected error occurred during registration. Please try again.'
+      );
       this.localError = msg;
       this.authService.lastAuthError.set(msg);
       this.toast.error('Registration Error', msg);
