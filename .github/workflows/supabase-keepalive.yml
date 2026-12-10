@@ -2,7 +2,6 @@ name: Supabase Keep-Alive
 
 on:
   schedule:
-    # Runs at 08:00 UTC every 4 days to prevent Supabase free-tier auto-pausing
     - cron: '0 8 */4 * *'
   workflow_dispatch:
 
@@ -10,26 +9,19 @@ jobs:
   ping-supabase:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping Supabase REST API
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      - name: Ping Supabase Database
         run: |
-          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
-            echo "Error: SUPABASE_URL or SUPABASE_ANON_KEY secret is not configured."
+          if [ -z "${{ secrets.SUPABASE_URL }}" ] || [ -z "${{ secrets.SUPABASE_ANON_KEY }}" ]; then
+            echo "Error: SUPABASE_URL or SUPABASE_ANON_KEY secret is missing."
             exit 1
           fi
 
-          BASE_URL="${SUPABASE_URL%/}"
-          HTTP_STATUS=$(curl -sS -o /tmp/supabase_response.json -w "%{http_code}" \
-            -X GET "${BASE_URL}/rest/v1/users?select=id&limit=1" \
-            -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
-            -H "Accept: application/json")
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            "${{ secrets.SUPABASE_URL }}/rest/v1/" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}")
 
-          echo "Supabase keep-alive HTTP status: ${HTTP_STATUS}"
-          if [ "${HTTP_STATUS}" -ge 400 ]; then
-            echo "Supabase keep-alive failed with HTTP ${HTTP_STATUS}"
-            cat /tmp/supabase_response.json || true
+          echo "HTTP Status: $STATUS"
+          if [ "$STATUS" -ge 400 ] || [ "$STATUS" -eq 000 ]; then
             exit 1
           fi
