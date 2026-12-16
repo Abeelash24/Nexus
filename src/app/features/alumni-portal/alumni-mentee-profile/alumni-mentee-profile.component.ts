@@ -27,27 +27,27 @@ import { IconComponent } from '../../../shared/icons/icon.component';
     </div>
 
     <!-- Loading Skeleton -->
-    <div *ngIf="isLoading() && !accessDenied()" class="space-y-6 animate-pulse">
-      <div class="h-48 bg-slate-200 rounded-3xl"></div>
+    <div *ngIf="isLoading() && !accessDenied()" class="space-y-6">
+      <div class="h-48 skeleton-shimmer rounded-3xl"></div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="h-64 bg-slate-200 rounded-3xl"></div>
-        <div class="md:col-span-2 h-64 bg-slate-200 rounded-3xl"></div>
+        <div class="h-64 skeleton-shimmer rounded-xl"></div>
+        <div class="md:col-span-2 h-64 skeleton-shimmer rounded-xl"></div>
       </div>
     </div>
 
     <!-- Verified Mentee Profile View -->
-    <div *ngIf="mentee() && !accessDenied() && !isLoading()" class="space-y-6 sm:space-y-8 animate-in fade-in duration-300">
+    <div *ngIf="mentee() && !accessDenied() && !isLoading()" class="space-y-6 sm:space-y-8 animate-fade-in-up">
       <!-- Breadcrumb Navigation -->
       <div class="flex items-center gap-2 text-xs text-slate-500 font-medium">
-        <a routerLink="/alumni/dashboard" class="hover:text-purple-600 transition-colors">Dashboard</a>
+        <a routerLink="/alumni/dashboard" class="hover:text-blue-600 transition-colors">Dashboard</a>
         <span>/</span>
-        <a routerLink="/alumni/mentees" class="hover:text-purple-600 transition-colors">My Mentees</a>
+        <a routerLink="/alumni/mentees" class="hover:text-blue-600 transition-colors">My Mentees</a>
         <span>/</span>
         <span class="text-slate-900 font-bold truncate">{{ mentee()!.fullName }}</span>
       </div>
 
       <!-- Hero Header Card -->
-      <div class="bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-800 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-purple-500/15 relative overflow-hidden">
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 relative overflow-hidden">
         <div class="absolute right-0 top-0 w-80 h-80 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
 
         <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -68,11 +68,11 @@ import { IconComponent } from '../../../shared/icons/icon.component';
 
             <div class="min-w-0">
               <div class="flex items-center gap-2 mb-1.5 flex-wrap">
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-400/25 text-white border border-emerald-200/40 backdrop-blur-md">
                   <app-icon name="check-circle" [size]="12"></app-icon>
                   Verified Mentee
                 </span>
-                <span *ngIf="mentee()!.rollNumber" class="text-xs font-mono px-2 py-0.5 rounded-md bg-white/15 text-purple-100">
+                <span *ngIf="mentee()!.rollNumber" class="text-xs font-mono px-2 py-0.5 rounded-md bg-violet-400/25 text-white border border-violet-200/40 backdrop-blur-md">
                   {{ mentee()!.rollNumber }}
                 </span>
               </div>
@@ -80,7 +80,7 @@ import { IconComponent } from '../../../shared/icons/icon.component';
               <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight truncate">
                 {{ mentee()!.fullName }}
               </h1>
-              <p class="text-purple-100 text-xs sm:text-sm mt-0.5">
+              <p class="text-white/90 text-xs sm:text-sm mt-0.5">
                 {{ mentee()!.program }} • {{ mentee()!.department }} (Class of {{ mentee()!.graduationYear }})
               </p>
             </div>
@@ -91,7 +91,7 @@ import { IconComponent } from '../../../shared/icons/icon.component';
             <button
               type="button"
               (click)="chatWithMentee()"
-              class="px-4 py-2.5 rounded-xl bg-white text-purple-700 hover:bg-purple-50 font-bold text-xs flex items-center gap-1.5 shadow-md transition-colors cursor-pointer"
+              class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-medium text-xs flex items-center gap-1.5 shadow-sm border border-white/25 transition-all duration-150 active:scale-[0.98] cursor-pointer"
             >
               <app-icon name="message-square" [size]="15"></app-icon>
               <span>Message</span>
@@ -100,7 +100,7 @@ import { IconComponent } from '../../../shared/icons/icon.component';
             <button
               type="button"
               (click)="callMentee('audio')"
-              class="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              class="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
               title="Voice Call"
             >
               <app-icon name="phone" [size]="15"></app-icon>
@@ -110,7 +110,7 @@ import { IconComponent } from '../../../shared/icons/icon.component';
             <button
               type="button"
               (click)="callMentee('video')"
-              class="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              class="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
               title="1-on-1 Video Session"
             >
               <app-icon name="video" [size]="15"></app-icon>

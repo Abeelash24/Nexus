@@ -18,34 +18,34 @@ import { IconComponent } from '../../../shared/icons/icon.component';
     IconComponent
   ],
   template: `
-    <div class="space-y-6 sm:space-y-8 animate-in fade-in duration-300">
+    <div class="space-y-6 sm:space-y-8 animate-fade-in-up">
       <!-- Header Banner -->
-      <div class="bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-800 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-purple-500/15 relative overflow-hidden">
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 relative overflow-hidden">
         <div class="absolute right-0 top-0 w-80 h-80 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
 
         <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
-            <div class="flex items-center gap-2 mb-2">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white backdrop-blur-xs border border-white/20">
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-violet-400/25 text-white backdrop-blur-md border border-violet-200/40">
                 <app-icon name="shield-check" [size]="14"></app-icon>
                 Verified Mentees Only
               </span>
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-400/25 text-white border border-emerald-200/40 backdrop-blur-md">
                 {{ mentees().length }} Connected
               </span>
             </div>
             <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
               My Mentees
             </h1>
-            <p class="text-purple-100 text-xs sm:text-sm mt-1 max-w-xl leading-relaxed">
+            <p class="text-white/90 text-xs sm:text-sm mt-1 max-w-xl leading-relaxed">
               Students who have established an accepted 1-on-1 mentorship connection with you. Communicate, review portfolios, and guide their career milestones.
             </p>
           </div>
 
-          <div class="flex items-center gap-3">
+          <div class="flex items-center gap-3 shrink-0">
             <a
               routerLink="/alumni/dashboard"
-              class="px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+              class="px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-xs font-semibold flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
             >
               <app-icon name="layout-dashboard" [size]="15"></app-icon>
               <span>Alumni Dashboard</span>
@@ -55,7 +55,7 @@ import { IconComponent } from '../../../shared/icons/icon.component';
       </div>
 
       <!-- Search & Filter Bar (Only filters verified mentees) -->
-      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
         <div class="relative w-full sm:w-80">
           <app-icon name="search" [size]="16" customClass="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></app-icon>
           <input
@@ -73,16 +73,16 @@ import { IconComponent } from '../../../shared/icons/icon.component';
 
       <!-- Loading State -->
       <div *ngIf="isLoading()" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        <div *ngFor="let item of [1,2,3]" class="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs animate-pulse space-y-4">
+        <div *ngFor="let item of [1,2,3]" class="p-6 rounded-xl bg-white border border-slate-200 shadow-sm space-y-4">
           <div class="flex items-center gap-3">
-            <div class="w-14 h-14 rounded-2xl bg-slate-200"></div>
+            <div class="w-14 h-14 rounded-2xl skeleton-shimmer"></div>
             <div class="space-y-2 flex-1">
-              <div class="h-4 bg-slate-200 rounded-md w-3/4"></div>
-              <div class="h-3 bg-slate-200 rounded-md w-1/2"></div>
+              <div class="h-4 skeleton-shimmer rounded-md w-3/4"></div>
+              <div class="h-3 skeleton-shimmer rounded-md w-1/2"></div>
             </div>
           </div>
-          <div class="h-16 bg-slate-100 rounded-xl"></div>
-          <div class="h-8 bg-slate-200 rounded-xl"></div>
+          <div class="h-16 skeleton-shimmer rounded-xl"></div>
+          <div class="h-8 skeleton-shimmer rounded-xl"></div>
         </div>
       </div>
 
@@ -90,7 +90,7 @@ import { IconComponent } from '../../../shared/icons/icon.component';
       <div *ngIf="!isLoading() && filteredMentees().length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         <div
           *ngFor="let mentee of filteredMentees()"
-          class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 hover:border-purple-200 hover:shadow-lg transition-all flex flex-col justify-between group space-y-4"
+          class="bg-white rounded-xl p-5 sm:p-6 border border-slate-200 shadow-sm hover:border-violet-300 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between group space-y-4"
         >
           <div>
             <!-- Mentee Header: Avatar, Name, Department -->
@@ -156,7 +156,7 @@ import { IconComponent } from '../../../shared/icons/icon.component';
           <div class="pt-3 border-t border-slate-100 flex items-center gap-2">
             <a
               [routerLink]="['/alumni/student', mentee.studentId]"
-              class="flex-1 py-2 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              class="flex-1 py-2 px-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer"
             >
               <app-icon name="user" [size]="14"></app-icon>
               <span>View Profile</span>
@@ -165,7 +165,7 @@ import { IconComponent } from '../../../shared/icons/icon.component';
             <button
               type="button"
               (click)="chatWithMentee(mentee)"
-              class="p-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white transition-colors cursor-pointer"
+              class="p-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white shadow-sm transition-all duration-150 active:scale-[0.98] cursor-pointer"
               title="Message Mentee"
             >
               <app-icon name="message-square" [size]="15"></app-icon>

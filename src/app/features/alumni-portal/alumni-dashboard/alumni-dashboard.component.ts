@@ -21,19 +21,19 @@ import { StatCardComponent } from '../../../shared/ui/stat-card.component';
     StatCardComponent
   ],
   template: `
-    <div class="space-y-8 animate-in fade-in duration-300">
+    <div class="space-y-8 animate-fade-in-up">
       <!-- Top Welcome Banner -->
-      <div class="bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-800 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-purple-500/15 relative overflow-hidden">
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 relative overflow-hidden">
         <div class="absolute right-0 top-0 w-96 h-96 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
 
         <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2 mb-3">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white backdrop-blur-xs border border-white/20">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-violet-400/25 text-white backdrop-blur-md border border-violet-200/40">
                 <app-icon name="users" [size]="14"></app-icon>
                 Alumni Mentorship Network
               </span>
-              <span *ngIf="alumniService.currentAlumni().isVerified" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-400/20 text-amber-200 border border-amber-300/30">
+              <span *ngIf="alumniService.currentAlumni().isVerified" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-400/25 text-white border border-emerald-200/40 backdrop-blur-md">
                 ⭐ Verified Professional
               </span>
             </div>
@@ -41,7 +41,7 @@ import { StatCardComponent } from '../../../shared/ui/stat-card.component';
             <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight break-words">
               Welcome back, {{ alumniService.currentAlumni().fullName }} 👋
             </h1>
-            <p class="text-purple-100 text-sm sm:text-base mt-1.5 max-w-xl leading-relaxed">
+            <p class="text-white/90 text-sm sm:text-base mt-1.5 max-w-xl leading-relaxed">
               {{ alumniService.currentAlumni().designation }} at {{ alumniService.currentAlumni().company }}. You are actively helping campus juniors crack high-impact product roles.
             </p>
           </div>
@@ -51,23 +51,23 @@ import { StatCardComponent } from '../../../shared/ui/stat-card.component';
             <button
               type="button"
               (click)="showContactSettings.set(true)"
-              class="px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+              class="px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer"
             >
               <app-icon name="settings" [size]="15"></app-icon>
               <span>Contact Options</span>
             </button>
 
-            <div class="p-3.5 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-between gap-4">
+            <div class="p-3.5 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-between gap-4">
               <div>
                 <span class="text-xs font-semibold block text-white">Mentoring Status</span>
-                <span class="text-[11px] text-purple-200">
+                <span class="text-[11px] text-white/80">
                   {{ alumniService.currentAlumni().availableForMentoring ? 'Open for Guidance' : 'Temporarily Paused' }}
                 </span>
               </div>
               <button
                 type="button"
                 (click)="toggleMentoring()"
-                class="px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-xs"
+                class="px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 active:scale-[0.98] shadow-xs cursor-pointer"
                 [ngClass]="alumniService.currentAlumni().availableForMentoring ? 'bg-emerald-500 hover:bg-emerald-600 text-white' : 'bg-slate-700 text-slate-300'"
               >
                 {{ alumniService.currentAlumni().availableForMentoring ? 'Active ✓' : 'Paused' }}
@@ -113,17 +113,17 @@ import { StatCardComponent } from '../../../shared/ui/stat-card.component';
       </div>
 
       <!-- INCOMING CONNECTION REQUESTS SECTION (Section 12) -->
-      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-5">
+      <div class="bg-white rounded-xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <app-icon name="user-plus" [size]="20" customClass="text-purple-600"></app-icon>
+              <app-icon name="user-plus" [size]="20" customClass="text-violet-600"></app-icon>
               Incoming Connection Requests
-              <span class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-purple-100 text-purple-800">
+              <span class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-violet-50 text-violet-700 border border-violet-200">
                 {{ alumniService.incomingRequests().length }}
               </span>
             </h2>
-            <p class="text-xs text-slate-500 mt-0.5">
+            <p class="text-xs text-slate-600 mt-0.5">
               Review and accept mentorship requests from students to enable 1-on-1 messaging and video sessions.
             </p>
           </div>
@@ -133,7 +133,7 @@ import { StatCardComponent } from '../../../shared/ui/stat-card.component';
         <div *ngIf="alumniService.incomingRequests().length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div
             *ngFor="let req of alumniService.incomingRequests()"
-            class="p-5 rounded-2xl border border-slate-200 bg-white hover:border-purple-200 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+            class="p-5 rounded-xl border border-slate-200 bg-white hover:border-violet-300 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between space-y-4"
           >
             <div>
               <!-- Header: Student Avatar, Name, Program/Dept, Status Badge -->
@@ -164,10 +164,10 @@ import { StatCardComponent } from '../../../shared/ui/stat-card.component';
                 </div>
 
                 <div class="flex flex-col items-end gap-1 shrink-0">
-                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 uppercase tracking-wider">
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 uppercase tracking-wider">
                     {{ req.status }}
                   </span>
-                  <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-100 truncate max-w-[140px]">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-violet-50 text-violet-700 border border-violet-200 truncate max-w-[140px]">
                     {{ req.mentorshipTopic }}
                   </span>
                 </div>
@@ -198,7 +198,7 @@ import { StatCardComponent } from '../../../shared/ui/stat-card.component';
               <button
                 type="button"
                 (click)="alumniService.acceptConnection(req.id)"
-                class="flex-1 py-2 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-medium text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all duration-150 active:scale-[0.98] cursor-pointer"
               >
                 <app-icon name="check-circle" [size]="14"></app-icon>
                 <span>Accept</span>
@@ -206,7 +206,7 @@ import { StatCardComponent } from '../../../shared/ui/stat-card.component';
               <button
                 type="button"
                 (click)="alumniService.rejectConnection(req.id)"
-                class="py-2 px-4 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs transition-colors cursor-pointer"
+                class="py-2 px-4 rounded-xl border border-slate-300 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-700 font-semibold text-xs transition-colors duration-150 cursor-pointer"
               >
                 <span>Reject</span>
               </button>
@@ -225,13 +225,13 @@ import { StatCardComponent } from '../../../shared/ui/stat-card.component';
       </div>
 
       <!-- ACTIVE MENTEES / CONNECTED STUDENTS SECTION -->
-      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-5">
+      <div class="bg-white rounded-xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
         <div>
           <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-            <app-icon name="users" [size]="20" customClass="text-purple-600"></app-icon>
+            <app-icon name="users" [size]="20" customClass="text-violet-600"></app-icon>
             Active Mentees & Connections ({{ activeConnections().length }})
           </h2>
-          <p class="text-xs text-slate-500 mt-0.5">
+          <p class="text-xs text-slate-600 mt-0.5">
             Accepted student connections. You can exchange messages and host real-time 1-on-1 WebRTC audio/video sessions.
           </p>
         </div>
@@ -239,7 +239,7 @@ import { StatCardComponent } from '../../../shared/ui/stat-card.component';
         <div *ngIf="activeConnections().length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <div
             *ngFor="let conn of activeConnections()"
-            class="p-5 rounded-2xl border border-slate-200 bg-white hover:border-purple-200 hover:shadow-md transition-all flex flex-col justify-between"
+            class="p-5 rounded-xl border border-slate-200 bg-white hover:border-violet-300 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between"
           >
             <div>
               <div class="flex items-center gap-3 mb-3">
@@ -259,7 +259,7 @@ import { StatCardComponent } from '../../../shared/ui/stat-card.component';
             <div class="pt-3 border-t border-slate-100 flex items-center gap-2">
               <a
                 [routerLink]="['/alumni/student', conn.requesterId]"
-                class="py-1.5 px-2.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 font-semibold text-xs flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                class="py-1.5 px-2.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold text-xs flex items-center justify-center gap-1 transition-colors duration-150 cursor-pointer"
                 title="View Mentee Profile"
               >
                 <app-icon name="user" [size]="14"></app-icon>
@@ -268,7 +268,7 @@ import { StatCardComponent } from '../../../shared/ui/stat-card.component';
               <button
                 type="button"
                 (click)="chatWithRequester(conn)"
-                class="flex-1 py-1.5 px-3 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs flex items-center justify-center gap-1 shadow-xs cursor-pointer"
+                class="flex-1 py-1.5 px-3 rounded-lg bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-medium text-xs flex items-center justify-center gap-1 shadow-sm transition-all duration-150 active:scale-[0.98] cursor-pointer"
               >
                 <app-icon name="message-square" [size]="14"></app-icon>
                 Chat
@@ -307,7 +307,7 @@ import { StatCardComponent } from '../../../shared/ui/stat-card.component';
       *ngIf="showContactSettings()"
       class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in"
     >
-      <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-4">
+      <div class="animate-scale-in bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-4">
         <div class="flex items-start justify-between pb-3 border-b border-slate-100">
           <div>
             <h3 class="text-base font-bold text-slate-900">Professional Contact Settings</h3>
