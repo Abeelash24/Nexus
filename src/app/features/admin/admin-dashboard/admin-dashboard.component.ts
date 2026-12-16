@@ -26,21 +26,21 @@ export type AnalyticsDrawerType = 'placement-rate' | 'average-ctc' | 'pipeline-f
     AdminDomainManagerComponent
   ],
   template: `
-    <div class="space-y-8 animate-in fade-in duration-300">
+    <div class="space-y-8 animate-fade-in-up">
       <!-- Top Admin Banner -->
-      <div class="bg-linear-to-r from-slate-900 via-indigo-950 to-blue-950 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-slate-950/20 relative overflow-hidden">
-        <div class="absolute right-0 top-0 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 relative overflow-hidden">
+        <div class="absolute right-0 top-0 w-96 h-96 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
 
         <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div class="min-w-0">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-3">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-400/25 text-white border border-emerald-200/40 backdrop-blur-md mb-3">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-ping"></span>
               Placement Season 2026–2027 Live
             </span>
             <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight break-words">
               Placement Analytics & Officer Command
             </h1>
-            <p class="text-slate-300 text-sm sm:text-base mt-1.5 max-w-xl leading-relaxed">
+            <p class="text-white/90 text-sm sm:text-base mt-1.5 max-w-xl leading-relaxed">
               Monitoring {{ studentService.students().length }} registered graduating engineers, {{ companyService.companies().length }} partner companies, and {{ jobService.jobs().length }} active placement drives across departments.
             </p>
           </div>
@@ -48,27 +48,27 @@ export type AnalyticsDrawerType = 'placement-rate' | 'average-ctc' | 'pipeline-f
           <div class="flex flex-wrap gap-2.5 shrink-0">
             <a
               routerLink="/admin/command-center"
-              class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs sm:text-sm shadow-lg flex items-center gap-2 transition-all"
+              class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-medium text-xs sm:text-sm shadow-sm border border-white/25 flex items-center gap-2 transition-all duration-150 active:scale-[0.98]"
             >
               <app-icon name="grid" [size]="16"></app-icon>
               <span>Command Center</span>
             </a>
             <a
               routerLink="/admin/students"
-              class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm shadow-md transition-all flex items-center gap-1.5"
+              class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-semibold text-xs sm:text-sm border border-white/25 transition-colors duration-150 flex items-center gap-1.5"
             >
               <app-icon name="upload" [size]="14"></app-icon>
               <span>Import Students</span>
             </a>
             <a
               routerLink="/admin/applications"
-              class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-md transition-all"
+              class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-semibold text-xs sm:text-sm border border-white/25 transition-colors duration-150"
             >
               Applicant Pipeline
             </a>
             <a
               routerLink="/admin/jobs"
-              class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm border border-white/20 transition-all"
+              class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-semibold text-xs sm:text-sm border border-white/25 transition-colors duration-150"
             >
               + Post New Drive
             </a>
@@ -77,12 +77,12 @@ export type AnalyticsDrawerType = 'placement-rate' | 'average-ctc' | 'pipeline-f
       </div>
 
       <!-- Admin Dashboard Section Switcher -->
-      <div class="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-xs w-fit">
+      <div class="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm w-fit">
         <button
           type="button"
           (click)="dashboardTab.set('overview')"
           class="px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
-          [ngClass]="dashboardTab() === 'overview' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'"
+          [ngClass]="dashboardTab() === 'overview' ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
         >
           <app-icon name="bar-chart-2" [size]="15"></app-icon>
           <span>Placement Analytics</span>
@@ -92,7 +92,7 @@ export type AnalyticsDrawerType = 'placement-rate' | 'average-ctc' | 'pipeline-f
           type="button"
           (click)="dashboardTab.set('domains')"
           class="px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
-          [ngClass]="dashboardTab() === 'domains' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'"
+          [ngClass]="dashboardTab() === 'domains' ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
         >
           <app-icon name="layers" [size]="15"></app-icon>
           <span>Manage Domains</span>

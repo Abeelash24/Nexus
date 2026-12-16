@@ -261,6 +261,10 @@ export const routes: Routes = [
             loadComponent: () => import('./features/admin/placement-command-center/placement-command-center.component').then(m => m.PlacementCommandCenterComponent)
           },
           {
+            path: 'domains',
+            loadComponent: () => import('./features/admin/admin-domains/admin-domain-manager.component').then(m => m.AdminDomainManagerComponent)
+          },
+          {
             path: 'analytics',
             loadComponent: () => import('./features/admin/admin-analytics/admin-analytics.component').then(m => m.AdminAnalyticsComponent)
           },

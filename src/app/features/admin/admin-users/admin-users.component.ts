@@ -30,17 +30,17 @@ type AdminTab = 'users' | 'students' | 'alumni' | 'import' | 'departments' | 'ba
   standalone: true,
   imports: [CommonModule, FormsModule, IconComponent, BadgeComponent, EmptyStateComponent],
   template: `
-    <div class="space-y-6 animate-in fade-in duration-300">
+    <div class="space-y-6 animate-fade-in-up">
       <!-- Top Title & Navigation Bar -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
-            <span>User Management & Organization</span>
-            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-              Admin Hub
-            </span>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-400/25 text-white border border-emerald-200/40 backdrop-blur-md mb-2">
+            Admin Hub
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            User Management & Organization
           </h1>
-          <p class="text-sm text-slate-500 mt-1">
+          <p class="text-white/90 text-sm mt-1">
             Manage student rosters, alumni mentors, dynamic academic departments, batches, bulk CSV imports, and audit logs.
           </p>
         </div>

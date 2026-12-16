@@ -18,18 +18,21 @@ import { EmptyStateComponent } from '../../../shared/ui/empty-state.component';
     EmptyStateComponent
   ],
   template: `
-    <div class="space-y-6 animate-in fade-in duration-300">
+    <div class="space-y-6 animate-fade-in-up">
       <!-- Page Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Applicant Pipeline Command</h1>
-          <p class="text-sm text-slate-500 mt-1">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-400/25 text-white border border-emerald-200/40 backdrop-blur-md mb-2">
+            Admin Oversight
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Applicant Pipeline Command</h1>
+          <p class="text-white/90 text-sm mt-1">
             Review candidate applications and advance recruitment stages (Aptitude, Technical, HR, Selection).
           </p>
         </div>
 
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-100">
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="text-xs font-bold px-3.5 py-2 rounded-xl bg-white/15 backdrop-blur-md text-white border border-white/25">
             {{ filteredApplications().length }} Total Candidates Tracked
           </span>
         </div>

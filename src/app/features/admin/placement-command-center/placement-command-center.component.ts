@@ -21,29 +21,29 @@ type CommandCenterTab = 'overview' | 'funnel' | 'companies' | 'jobs' | 'students
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, IconComponent],
   template: `
-    <div class="space-y-8 animate-in fade-in duration-300 pb-16 select-none">
+    <div class="space-y-8 animate-fade-in-up pb-16 select-none">
       <!-- ========================================================================= -->
       <!-- TOP COMMAND CENTER HEADER & GLOBAL CONTROL BAR -->
       <!-- ========================================================================= -->
-      <div class="bg-linear-to-r from-slate-950 via-indigo-950 to-blue-950 rounded-3xl p-6 sm:p-8 text-white shadow-2xl border border-indigo-900/40 relative overflow-hidden">
-        <div class="absolute right-0 top-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 border border-white/20 relative overflow-hidden">
+        <div class="absolute right-0 top-0 w-96 h-96 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
 
         <div class="relative z-10 space-y-6">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div>
               <div class="flex flex-wrap items-center gap-2 mb-2">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                  Phase 5 Live Command Center
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-400/25 text-white border border-emerald-200/40 backdrop-blur-md">
+                  <span class="w-2 h-2 rounded-full bg-emerald-300 animate-ping"></span>
+                  Live Command Center
                 </span>
-                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-slate-300 border border-white/15">
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/15 text-white border border-white/25 backdrop-blur-md">
                   Institutional Intelligence
                 </span>
               </div>
               <h1 class="text-2xl sm:text-4xl font-black tracking-tight text-white">
                 Placement Command Center
               </h1>
-              <p class="text-slate-300 text-xs sm:text-sm mt-1 max-w-2xl leading-relaxed">
+              <p class="text-white/90 text-xs sm:text-sm mt-1 max-w-2xl leading-relaxed">
                 Real-time central oversight of campus recruitment drives, candidate application pipelines, skill gap diagnostics, and department placement velocity.
               </p>
             </div>
@@ -52,28 +52,28 @@ type CommandCenterTab = 'overview' | 'funnel' | 'companies' | 'jobs' | 'students
             <div class="flex flex-wrap gap-2.5 shrink-0">
               <a
                 routerLink="/admin/students"
-                class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 backdrop-blur-xs flex items-center gap-1.5 transition-all"
+                class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs border border-white/25 backdrop-blur-md flex items-center gap-1.5 transition-colors duration-150"
               >
                 <app-icon name="users" [size]="14"></app-icon>
                 <span>Students</span>
               </a>
               <a
                 routerLink="/admin/companies"
-                class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 backdrop-blur-xs flex items-center gap-1.5 transition-all"
+                class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs border border-white/25 backdrop-blur-md flex items-center gap-1.5 transition-colors duration-150"
               >
                 <app-icon name="building" [size]="14"></app-icon>
                 <span>Companies</span>
               </a>
               <a
                 routerLink="/admin/jobs"
-                class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 backdrop-blur-xs flex items-center gap-1.5 transition-all"
+                class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs border border-white/25 backdrop-blur-md flex items-center gap-1.5 transition-colors duration-150"
               >
                 <app-icon name="briefcase" [size]="14"></app-icon>
                 <span>Drives</span>
               </a>
               <a
                 routerLink="/admin/calendar"
-                class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-md flex items-center gap-1.5 transition-all"
+                class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-medium text-xs shadow-sm border border-white/25 flex items-center gap-1.5 transition-all duration-150 active:scale-[0.98]"
               >
                 <app-icon name="calendar" [size]="14"></app-icon>
                 <span>Schedule Drive</span>

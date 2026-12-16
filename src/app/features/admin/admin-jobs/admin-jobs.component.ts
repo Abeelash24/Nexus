@@ -21,22 +21,25 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
   standalone: true,
   imports: [CommonModule, FormsModule, IconComponent, BadgeComponent],
   template: `
-    <div class="space-y-6 animate-in fade-in duration-300">
+    <div class="space-y-6 animate-fade-in-up">
       <!-- Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Placement Drives & Opportunities</h1>
-          <p class="text-sm text-slate-500 mt-1">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-400/25 text-white border border-emerald-200/40 backdrop-blur-md mb-2">
+            Admin Drive Control
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Placement Drives & Opportunities</h1>
+          <p class="text-white/90 text-sm mt-1">
             End-to-end recruitment lifecycle: manage campus placement drives, multi-round evaluations, interview slots, and verified openings.
           </p>
         </div>
 
-        <div class="flex items-center gap-2 self-start sm:self-auto">
+        <div class="flex items-center gap-2 self-start sm:self-auto shrink-0">
           <button
             *ngIf="activeSubTab() === 'drives'"
             type="button"
             (click)="showCreateDriveModal.set(true)"
-            class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-md shadow-blue-500/20 flex items-center gap-2 transition-all hover:scale-[1.02]"
+            class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-medium text-xs sm:text-sm shadow-sm border border-white/25 flex items-center gap-2 transition-all duration-150 active:scale-[0.98]"
           >
             <app-icon name="plus" [size]="16"></app-icon>
             + Create Campus Drive

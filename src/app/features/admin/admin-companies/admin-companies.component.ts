@@ -13,10 +13,13 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
   template: `
     <div class="space-y-6 animate-in fade-in duration-300">
       <!-- Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Recruiter Partnerships</h1>
-          <p class="text-sm text-slate-500 mt-1">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-400/25 text-white border border-emerald-200/40 backdrop-blur-md mb-2">
+            Corporate Relations
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Recruiter Partnerships</h1>
+          <p class="text-white/90 text-sm mt-1">
             Manage recruiting organizations, tier rankings, and campus MOU records.
           </p>
         </div>
@@ -24,7 +27,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
         <button
           type="button"
           (click)="showAddCompanyModal.set(true)"
-          class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-md shadow-blue-500/20 flex items-center gap-2 self-start sm:self-auto transition-all hover:scale-[1.02]"
+          class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-medium text-xs sm:text-sm shadow-sm border border-white/25 flex items-center gap-2 self-start sm:self-auto transition-all duration-150 active:scale-[0.98] shrink-0"
         >
           <app-icon name="plus" [size]="16"></app-icon>
           + Add Recruiter Partner

@@ -17,17 +17,17 @@ import { StatCardComponent } from '../../../shared/ui/stat-card.component';
   standalone: true,
   imports: [CommonModule, StatCardComponent],
   template: `
-    <div class="space-y-8 animate-in fade-in duration-300 pb-12">
+    <div class="space-y-8 animate-fade-in-up pb-12">
       <!-- Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
-            <span>Placement Analytics & Institutional Intelligence</span>
-            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-              Live Aggregations
-            </span>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-400/25 text-white border border-emerald-200/40 backdrop-blur-md mb-2">
+            Live Aggregations
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Placement Analytics & Institutional Intelligence
           </h1>
-          <p class="text-sm text-slate-500 mt-1">
+          <p class="text-white/90 text-sm mt-1">
             Real-time analytics across academic departments, batches, hiring partners, student task completion, and skill supply vs demand.
           </p>
         </div>

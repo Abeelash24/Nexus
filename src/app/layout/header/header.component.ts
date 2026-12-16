@@ -104,7 +104,7 @@ export interface SmartNavItem {
         <!-- Authorized Role Badge (Desktop) -->
         <div
           class="hidden 2xl:flex items-center gap-1.5 px-2.5 py-1 rounded-2xl border text-[11px] font-semibold shadow-2xs"
-          [ngClass]="activeRole() === 'student' ? 'bg-cyan-50 text-blue-700 border-cyan-200/80' : activeRole() === 'recruiter' ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80' : activeRole() === 'alumni' ? 'bg-violet-50 text-violet-700 border-violet-200/80' : 'bg-slate-100/90 border-slate-200/80 text-slate-700'"
+          [ngClass]="activeRole() === 'student' ? 'bg-cyan-50 text-blue-700 border-cyan-200/80' : activeRole() === 'recruiter' ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80' : activeRole() === 'alumni' ? 'bg-violet-50 text-violet-700 border-violet-200/80' : activeRole() === 'admin' ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80' : 'bg-slate-100/90 border-slate-200/80 text-slate-700'"
         >
           <span>{{ getRoleEmoji(activeRole()) }}</span>
           <span class="capitalize">{{ activeRole() }} Portal</span>
@@ -487,7 +487,7 @@ export class HeaderComponent {
       case 'recruiter':
         return '[&.active-nav-link]:bg-white [&.active-nav-link]:text-blue-600 [&.active-nav-link]:border-blue-600 [&.active-nav-link]:font-semibold [&.active-nav-link]:shadow-xs';
       case 'admin':
-        return '[&.active-nav-link]:bg-emerald-50 [&.active-nav-link]:text-emerald-700 [&.active-nav-link]:border-emerald-200/80 [&.active-nav-link]:font-semibold [&.active-nav-link]:shadow-2xs';
+        return '[&.active-nav-link]:bg-white [&.active-nav-link]:text-blue-600 [&.active-nav-link]:border-blue-600 [&.active-nav-link]:font-semibold [&.active-nav-link]:shadow-xs';
       default:
         return '[&.active-nav-link]:bg-slate-100 [&.active-nav-link]:text-slate-900 [&.active-nav-link]:border-slate-300 [&.active-nav-link]:font-semibold';
     }

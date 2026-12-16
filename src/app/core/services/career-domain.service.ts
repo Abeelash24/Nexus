@@ -412,6 +412,29 @@ export class CareerDomainService {
     }
   }
 
+  async reorderDomains(orderedIds: string[]): Promise<boolean> {
+    if (!orderedIds || orderedIds.length === 0) return false;
+    const client = this.supabase.getClient();
+    if (!client) return false;
+
+    try {
+      await Promise.all(
+        orderedIds.map((id, idx) =>
+          client.from('career_domains').update({ sort_order: idx + 1 }).eq('id', id)
+        )
+      );
+      const orderMap = new Map(orderedIds.map((id, idx) => [id, idx + 1]));
+      this.domainsSignal.update(list =>
+        list.map(d => (orderMap.has(d.id) ? { ...d, sortOrder: orderMap.get(d.id)! } : d))
+      );
+      this.toast.success('Order Saved', 'Career domain display order updated.');
+      return true;
+    } catch (err: any) {
+      this.toast.error('Reorder Failed', err?.message || 'Could not persist domain order.');
+      return false;
+    }
+  }
+
   async seedDefaultDomains(): Promise<boolean> {
     this.isSaving.set(true);
     this.lastError.set('');
