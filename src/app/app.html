@@ -1,1 +1,4 @@
 <router-outlet></router-outlet>
+@defer (when authService.isAuthenticated()) {
+  <app-ai-copilot-widget></app-ai-copilot-widget>
+}
