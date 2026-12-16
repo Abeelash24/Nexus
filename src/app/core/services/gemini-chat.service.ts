@@ -30,8 +30,7 @@ export class GeminiChatService {
   private readonly DEFAULT_MODELS = [
     'gemini-3.8-flash',
     'gemini-3.8-flash-lite',
-    'gemini-3.5-flash',
-    'gemini-3.5-flash-lite'
+    'gemini-3.5-flash'
   ];
   private discoveredFlashModel: string | null = null;
 
@@ -117,7 +116,17 @@ export class GeminiChatService {
     missingMustHaveSkills: string[];
     missingOtherSkills: string[];
     completedSkills: string[];
-    activeJobsSummary: { title: string; company: string; salary: string; skills: string[] }[];
+    activeJobsSummary: {
+      title: string;
+      company: string;
+      salary: string;
+      status: string;
+      location: string;
+      employmentType: string;
+      deadline: string;
+      applicantsCount: number;
+      skills: string[];
+    }[];
     mockTopics: string[];
     sampleQuestions: string[];
     roadmapPhases: { title: string; duration: string; deliverable: string }[];
@@ -154,11 +163,39 @@ export class GeminiChatService {
 
     const readinessPct = this.domainService.getDomainReadinessPct(selectedDomain, profileSkills);
 
-    const activeJobs = (this.jobService.activeJobs() || []).slice(0, 10);
-    const activeJobsSummary = activeJobs.map(j => ({
+    const rawDrives = this.jobService.jobs() || this.jobService.activeJobs() || [];
+    const seenDriveIds = new Set<string>();
+    const seenTitleCompany = new Set<string>();
+    const deduplicatedDrives = rawDrives
+      .filter(j => {
+        if (!j) return false;
+        const id = (j.id || '').trim();
+        const titleCompanyKey = `${(j.title || '').trim().toLowerCase()}-${(j.companyName || '').trim().toLowerCase()}`;
+        if ((id && seenDriveIds.has(id)) || seenTitleCompany.has(titleCompanyKey)) {
+          return false;
+        }
+        if (id) seenDriveIds.add(id);
+        seenTitleCompany.add(titleCompanyKey);
+        return true;
+      })
+      .slice(0, 12);
+
+    const formatDeadline = (iso?: string): string => {
+      if (!iso) return 'Not specified';
+      const parsed = new Date(iso);
+      if (Number.isNaN(parsed.getTime())) return iso;
+      return parsed.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    };
+
+    const activeJobsSummary = deduplicatedDrives.map(j => ({
       title: j.title,
       company: j.companyName,
-      salary: j.salary,
+      salary: j.salary || 'Competitive',
+      status: j.status || 'Active',
+      location: j.location || 'Remote / Hybrid',
+      employmentType: j.employmentType || 'Full Time',
+      deadline: formatDeadline(j.applicationDeadline),
+      applicantsCount: typeof j.applicantsCount === 'number' ? j.applicantsCount : 0,
       skills: (j.requiredSkills || []).slice(0, 5)
     }));
 
@@ -198,8 +235,13 @@ export class GeminiChatService {
             `SAMPLE INTERVIEW QUESTIONS: ${sampleQuestions.join(' || ')}`
           ].join('\n')
         : 'SELECTED CAREER STREAM: None selected yet in Career Hub.',
-      `RECENT ACTIVE JOBS (${activeJobsSummary.length}): ${
-        activeJobsSummary.map(j => `${j.title} @ ${j.company} (${j.salary}) [${j.skills.join('/')}]`).join(' | ') || 'None loaded'
+      `PLACEMENT DRIVES (${activeJobsSummary.length} unique): ${
+        activeJobsSummary
+          .map(
+            j =>
+              `${j.title} @ ${j.company} | Status: ${j.status} | Package: ${j.salary} | ${j.location} (${j.employmentType}) | Deadline: ${j.deadline} | Applicants: ${j.applicantsCount} | Skills: [${j.skills.join(', ')}]`
+          )
+          .join(' || ') || 'None loaded'
       }`
     ];
 
@@ -441,6 +483,91 @@ export class GeminiChatService {
       ? `*Gemini fallback (${errorDetail}) — answered from your live CareerNexus workspace snapshot:*\n\n`
       : `*No Gemini API key saved — click the ⚙️ icon above to add your free AI Studio key.*\n\n`;
 
+    const driveStopWords = new Set([
+      'the',
+      'and',
+      'for',
+      'with',
+      'from',
+      'that',
+      'this',
+      'what',
+      'which',
+      'when',
+      'where',
+      'how',
+      'are',
+      'can',
+      'you',
+      'tell',
+      'show',
+      'give',
+      'check',
+      'find',
+      'ask',
+      'status',
+      'drive',
+      'drives',
+      'job',
+      'jobs',
+      'company',
+      'companies',
+      'details',
+      'info',
+      'about',
+      'deadline',
+      'open',
+      'active',
+      'closed',
+      'upcoming',
+      'applicants',
+      'package',
+      'salary',
+      'placement',
+      'mock',
+      'interview',
+      'question',
+      'questions',
+      'stream',
+      'roadmap',
+      'phase',
+      'skill',
+      'skills',
+      'missing',
+      'gap',
+      'readiness'
+    ]);
+
+    const queryTokens = q
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter(token => token.length >= 3 && !driveStopWords.has(token));
+
+    const matchingDrives = snapshot.activeJobsSummary.filter(j => {
+      const companyLower = j.company.toLowerCase();
+      const titleLower = j.title.toLowerCase();
+      return (
+        (companyLower.length >= 2 && q.includes(companyLower)) ||
+        (titleLower.length >= 3 && q.includes(titleLower)) ||
+        queryTokens.some(token => companyLower.includes(token) || titleLower.includes(token))
+      );
+    });
+
+    if (matchingDrives.length > 0 && !q.includes('interview') && !q.includes('roadmap')) {
+      return (
+        headerNote +
+        `**Matching Placement Drive${matchingDrives.length > 1 ? 's' : ''} (${matchingDrives.length}):**\n` +
+        matchingDrives
+          .map(
+            j =>
+              `- **${j.title}** at **${j.company}** — **Status: ${j.status}**\n` +
+              `  Package: ${j.salary} · ${j.location} (${j.employmentType}) · Deadline: ${j.deadline} · Applicants: ${j.applicantsCount}\n` +
+              `  Required Skills: ${j.skills.join(', ') || 'Not specified'}`
+          )
+          .join('\n')
+      );
+    }
+
     if (q.includes('skill') || q.includes('missing') || q.includes('gap') || q.includes('readiness')) {
       if (!snapshot.domainTitle) {
         return (
@@ -472,18 +599,29 @@ export class GeminiChatService {
       );
     }
 
-    if (q.includes('job') || q.includes('drive') || q.includes('match') || q.includes('company')) {
+    if (
+      q.includes('job') ||
+      q.includes('drive') ||
+      q.includes('match') ||
+      q.includes('company') ||
+      q.includes('status') ||
+      q.includes('deadline') ||
+      q.includes('hiring')
+    ) {
       if (snapshot.activeJobsSummary.length > 0) {
         return (
           headerNote +
-          `**Active Placement Drives (${snapshot.activeJobsSummary.length}):**\n` +
+          `**Placement Drives (${snapshot.activeJobsSummary.length} unique):**\n` +
           snapshot.activeJobsSummary
-            .slice(0, 4)
-            .map(j => `- **${j.title}** at **${j.company}** (${j.salary}) — Skills: ${j.skills.join(', ')}`)
+            .slice(0, 6)
+            .map(
+              j =>
+                `- **${j.title}** at **${j.company}** — **Status: ${j.status}** (${j.salary}, ${j.location} · ${j.employmentType}, Deadline: ${j.deadline}, Applicants: ${j.applicantsCount}) — Skills: ${j.skills.join(', ') || 'Not specified'}`
+            )
             .join('\n')
         );
       }
-      return headerNote + `No active placement drives are currently loaded in your workspace.`;
+      return headerNote + `No placement drives are currently loaded in your workspace.`;
     }
 
     if (q.includes('roadmap') || q.includes('phase') || q.includes('plan')) {
@@ -502,8 +640,8 @@ export class GeminiChatService {
       headerNote +
       `**Workspace Summary (${snapshot.role.toUpperCase()}):**\n` +
       `- **Active Stream:** ${snapshot.domainTitle ? `${snapshot.domainTitle} (${snapshot.readinessPct}% ready)` : 'Not selected yet'}\n` +
-      `- **Active Drives Loaded:** ${snapshot.activeJobsSummary.length}\n` +
-      `- **Tip:** Ask me about missing skills, roadmap phases, mock interview questions, or active job matches!`
+      `- **Placement Drives Loaded:** ${snapshot.activeJobsSummary.length} unique\n` +
+      `- **Tip:** Ask me about missing skills, roadmap phases, mock interview questions, or drive status & job matches!`
     );
   }
 }
