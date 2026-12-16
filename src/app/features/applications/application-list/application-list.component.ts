@@ -20,19 +20,23 @@ import { EmptyStateComponent } from '../../../shared/ui/empty-state.component';
     EmptyStateComponent
   ],
   template: `
-    <div class="space-y-6 animate-in fade-in duration-300">
+    <div class="space-y-6 animate-fade-in-up">
       <!-- Page Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">My Placement Applications</h1>
-          <p class="text-sm text-slate-500 mt-1">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-400/25 text-white border border-cyan-200/40 backdrop-blur-md mb-2">
+            <app-icon name="file-text" [size]="13"></app-icon>
+            Live Pipeline Tracker
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">My Placement Applications</h1>
+          <p class="text-white/90 text-sm mt-1">
             Track interview rounds, screening outcomes, and selection progress in real-time.
           </p>
         </div>
 
         <a
           routerLink="/student/jobs"
-          class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-xs flex items-center gap-2 transition-all self-start sm:self-auto"
+          class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white font-semibold text-xs sm:text-sm shadow-xs flex items-center gap-2 transition-all duration-150 active:scale-[0.98] self-start sm:self-auto"
         >
           <app-icon name="plus" [size]="16"></app-icon>
           Explore More Drives

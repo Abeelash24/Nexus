@@ -28,9 +28,9 @@ import { StatusTimelineComponent } from '../../../shared/ui/status-timeline.comp
     StatusTimelineComponent
   ],
   template: `
-    <div class="space-y-8 animate-in fade-in duration-300 pb-12">
+    <div class="space-y-8 animate-fade-in-up pb-12">
       <!-- Top Greeting Banner -->
-      <div class="bg-linear-to-r from-blue-600 via-indigo-600 to-blue-700 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/15 relative overflow-hidden">
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 relative overflow-hidden">
         <div class="absolute right-0 top-0 w-96 h-96 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
 
         <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
@@ -40,25 +40,25 @@ import { StatusTimelineComponent } from '../../../shared/ui/status-timeline.comp
                 *ngIf="studentService.currentStudent().avatarUrl || studentService.currentStudent().profilePhoto"
                 [src]="studentService.currentStudent().avatarUrl || studentService.currentStudent().profilePhoto"
                 [alt]="studentService.currentStudent().fullName"
-                class="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-white/40 shadow-xl ring-4 ring-white/10"
+                class="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-white/40 shadow-xl ring-4 ring-white/15"
               />
               <div
                 *ngIf="!studentService.currentStudent().avatarUrl && !studentService.currentStudent().profilePhoto"
-                class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/20 text-white font-black text-2xl flex items-center justify-center border-2 border-white/40 shadow-xl ring-4 ring-white/10"
+                class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/20 text-white font-black text-2xl flex items-center justify-center border-2 border-white/40 shadow-xl ring-4 ring-white/15"
               >
                 {{ studentService.currentStudent().fullName.charAt(0) || 'S' }}
               </div>
             </div>
 
             <div class="min-w-0">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white backdrop-blur-xs border border-white/20 mb-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-400/25 text-white backdrop-blur-md border border-cyan-200/40 mb-2">
                 <app-icon name="sparkles" [size]="14"></app-icon>
                 Campus Placement Season 2026–27
               </span>
               <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight break-words">
                 Good morning, {{ studentService.currentStudent().fullName }} 👋
               </h1>
-              <p class="text-blue-100 text-sm sm:text-base mt-1.5 max-w-xl leading-relaxed">
+              <p class="text-white/90 text-sm sm:text-base mt-1.5 max-w-xl leading-relaxed">
                 You have <strong class="text-white font-bold">{{ activeTasks().length }} active preparation tasks</strong> and {{ applicationService.studentApplications().length }} recruitment drives in progress.
               </p>
             </div>
@@ -67,13 +67,13 @@ import { StatusTimelineComponent } from '../../../shared/ui/status-timeline.comp
           <div class="flex flex-wrap gap-2.5 sm:gap-3 shrink-0">
             <a
               routerLink="/student/jobs"
-              class="px-5 py-2.5 rounded-xl bg-white text-blue-700 font-semibold text-xs sm:text-sm hover:bg-blue-50 shadow-md shadow-black/10 transition-all duration-200 hover:scale-[1.02]"
+              class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-medium text-xs sm:text-sm shadow-sm border border-white/25 transition-all duration-150 active:scale-[0.98]"
             >
               Explore Drives
             </a>
             <a
               routerLink="/student/profile"
-              class="px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs sm:text-sm border border-white/30 backdrop-blur-xs transition-all duration-200"
+              class="px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs sm:text-sm border border-white/25 backdrop-blur-md transition-all duration-150 active:scale-[0.98]"
             >
               Placement Analysis
             </a>
@@ -119,11 +119,11 @@ import { StatusTimelineComponent } from '../../../shared/ui/status-timeline.comp
       <!-- Shortlisted Companies Spotlight & Live Application Tracker -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Placement Readiness & Profile Strength Card -->
-        <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div class="bg-white rounded-xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md">
           <div>
             <div class="flex items-center justify-between mb-3">
               <h3 class="text-sm font-bold text-slate-900 tracking-tight">Placement Readiness Gauge</h3>
-              <span class="text-xs font-extrabold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
+              <span class="text-xs font-extrabold text-cyan-700 bg-cyan-50 px-2.5 py-1 rounded-full border border-cyan-200">
                 {{ readiness().overallScore }}/100
               </span>
             </div>
@@ -131,7 +131,7 @@ import { StatusTimelineComponent } from '../../../shared/ui/status-timeline.comp
             <!-- Dynamic Readiness Progress bar -->
             <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mb-3">
               <div
-                class="h-full bg-linear-to-r from-blue-600 to-indigo-600 rounded-full transition-all duration-500"
+                class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full transition-all duration-700 ease-out"
                 [style.width]="readiness().overallScore + '%'"
               ></div>
             </div>

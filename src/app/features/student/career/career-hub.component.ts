@@ -19,17 +19,17 @@ type DomainCareerTab = 'roadmap' | 'skills' | 'mock_prep' | 'projects';
   standalone: true,
   imports: [CommonModule, FormsModule, IconComponent],
   template: `
-    <div class="space-y-6 animate-in fade-in duration-300 pb-12">
+    <div class="space-y-6 animate-fade-in-up pb-12">
       <!-- Page Header -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex flex-wrap items-center gap-2.5">
             <span>Career Acceleration & Domain Hub</span>
-            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
               Domain-Focused Prep
             </span>
           </h1>
-          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">
             Select your target career stream to unlock a tailored roadmap, live skill-gap tracker, mock interview bank, and capstone projects.
           </p>
         </div>
@@ -97,15 +97,15 @@ type DomainCareerTab = 'roadmap' | 'skills' | 'mock_prep' | 'projects';
             <div
               *ngFor="let dom of filteredPickerDomains()"
               (click)="chooseDomain(dom)"
-              class="p-5 rounded-2xl border border-slate-200 hover:border-indigo-400 hover:shadow-md bg-slate-50/40 hover:bg-white transition-all cursor-pointer flex flex-col justify-between gap-4 group"
-              [ngClass]="selectedDomain()?.id === dom.id ? 'ring-2 ring-indigo-500 border-indigo-500 bg-indigo-50/30' : ''"
+              class="p-5 rounded-xl border border-slate-200 hover:border-blue-400 bg-white shadow-sm transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md cursor-pointer flex flex-col justify-between gap-4 group"
+              [ngClass]="selectedDomain()?.id === dom.id ? 'ring-2 ring-blue-600 border-blue-600 bg-blue-50/20' : ''"
             >
               <div class="space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200">
                     {{ dom.category }}
                   </span>
-                  <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/70">
+                  <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                     {{ dom.avgCtcRange }}
                   </span>
                 </div>
@@ -145,19 +145,20 @@ type DomainCareerTab = 'roadmap' | 'skills' | 'mock_prep' | 'projects';
       <ng-container *ngIf="selectedDomain() as domain">
         <ng-container *ngIf="!isSwitchingStream()">
           <!-- Active Stream Banner -->
-          <div class="bg-linear-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-4 sm:p-6 lg:p-8 shadow-xl border border-indigo-800/40 relative overflow-hidden">
-            <div class="absolute right-0 top-0 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
+          <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 text-white rounded-3xl p-4 sm:p-6 lg:p-8 shadow-xl shadow-blue-500/20 border border-white/20 relative overflow-hidden">
+            <div class="absolute right-0 top-0 w-80 h-80 bg-white/10 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
 
             <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div class="space-y-3 min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-400/30">
+                  <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-cyan-400/25 text-white border border-cyan-200/40 backdrop-blur-md flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-cyan-300 animate-pulse"></span>
                     Active Career Stream
                   </span>
-                  <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/10 text-slate-200 border border-white/15">
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/15 text-white border border-white/25 backdrop-blur-md">
                     {{ domain.category }}
                   </span>
-                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-400/25 text-white border border-emerald-200/40 backdrop-blur-md">
                     Avg CTC: {{ domain.avgCtcRange }}
                   </span>
                 </div>
@@ -169,7 +170,7 @@ type DomainCareerTab = 'roadmap' | 'skills' | 'mock_prep' | 'projects';
                 <div class="flex flex-wrap gap-1.5">
                   <span
                     *ngFor="let role of domain.targetRoles"
-                    class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-[11px] font-semibold text-indigo-100"
+                    class="px-2.5 py-1 rounded-lg bg-white/15 border border-white/25 text-[11px] font-semibold text-white backdrop-blur-xs"
                   >
                     {{ role }}
                   </span>
@@ -178,18 +179,18 @@ type DomainCareerTab = 'roadmap' | 'skills' | 'mock_prep' | 'projects';
 
               <!-- Live Skill Readiness % + Switch Stream -->
               <div class="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
-                <div class="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/15 min-w-[220px]">
+                <div class="bg-white/15 backdrop-blur-md rounded-2xl p-4 border border-white/25 min-w-[220px]">
                   <div class="flex items-center justify-between text-xs font-bold mb-1.5">
-                    <span class="text-indigo-200">Skill Readiness</span>
-                    <span class="text-cyan-300 text-sm">{{ readinessPct() }}%</span>
+                    <span class="text-white/90">Skill Readiness</span>
+                    <span class="text-cyan-200 text-sm font-extrabold">{{ readinessPct() }}%</span>
                   </div>
-                  <div class="w-full h-2.5 bg-white/15 rounded-full overflow-hidden">
+                  <div class="w-full h-2.5 bg-white/20 rounded-full overflow-hidden">
                     <div
-                      class="h-full bg-linear-to-r from-cyan-400 to-emerald-400 rounded-full transition-all duration-500"
+                      class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full transition-all duration-700 ease-out"
                       [style.width.%]="readinessPct()"
                     ></div>
                   </div>
-                  <p class="text-[10px] text-slate-300 mt-1.5">
+                  <p class="text-[10px] text-white/80 mt-1.5">
                     Check off skills below or sync from your resume
                   </p>
                 </div>
@@ -197,7 +198,7 @@ type DomainCareerTab = 'roadmap' | 'skills' | 'mock_prep' | 'projects';
                 <button
                   type="button"
                   (click)="isSwitchingStream.set(true)"
-                  class="px-4 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-indigo-50 font-bold text-xs shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-medium text-xs shadow-sm border border-white/30 transition-all duration-150 active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <app-icon name="layers" [size]="14"></app-icon>
                   <span>Switch Stream</span>
@@ -252,26 +253,27 @@ type DomainCareerTab = 'roadmap' | 'skills' | 'mock_prep' | 'projects';
           <!-- ========================================================================= -->
           <!-- TAB 1: GUIDED ROADMAP -->
           <!-- ========================================================================= -->
-          <div *ngIf="activeTab() === 'roadmap'" class="bg-white rounded-3xl p-4 sm:p-6 lg:p-8 border border-slate-200/80 shadow-xs space-y-6">
+          <div *ngIf="activeTab() === 'roadmap'" class="animate-fade-in-up bg-white rounded-xl p-4 sm:p-6 lg:p-8 border border-slate-200 shadow-sm space-y-6">
             <div class="pb-4 border-b border-slate-100">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Structured Learning Path</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-violet-700">Structured Learning Path</span>
               <h3 class="text-lg font-extrabold text-slate-900 mt-0.5">{{ domain.title }} Roadmap</h3>
-              <p class="text-xs text-slate-500 mt-0.5">{{ domain.tagline }}</p>
+              <p class="text-xs text-slate-600 mt-0.5">{{ domain.tagline }}</p>
             </div>
 
             <div class="space-y-4">
               <div
                 *ngFor="let phase of domain.roadmapPhases; let i = index"
-                class="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3"
+                class="p-4 sm:p-5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md"
               >
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div class="flex items-center gap-2.5">
-                    <span class="w-7 h-7 rounded-xl bg-indigo-600 text-white font-black text-xs flex items-center justify-center shrink-0">
+                    <span class="w-7 h-7 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 text-white font-black text-xs flex items-center justify-center shrink-0">
                       {{ i + 1 }}
                     </span>
                     <h4 class="text-sm sm:text-base font-extrabold text-slate-900">{{ phase.title }}</h4>
                   </div>
-                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 self-start sm:self-auto">
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200 self-start sm:self-auto flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-cyan-500"></span>
                     {{ phase.duration }}
                   </span>
                 </div>
@@ -296,15 +298,15 @@ type DomainCareerTab = 'roadmap' | 'skills' | 'mock_prep' | 'projects';
           <!-- ========================================================================= -->
           <!-- TAB 2: SKILLS & GAP TRACKER -->
           <!-- ========================================================================= -->
-          <div *ngIf="activeTab() === 'skills'" class="bg-white rounded-3xl p-4 sm:p-6 lg:p-8 border border-slate-200/80 shadow-xs space-y-6">
+          <div *ngIf="activeTab() === 'skills'" class="animate-fade-in-up bg-white rounded-xl p-4 sm:p-6 lg:p-8 border border-slate-200 shadow-sm space-y-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
               <div>
                 <h3 class="text-lg font-extrabold text-slate-900">Interactive Skill & Gap Checklist</h3>
-                <p class="text-xs text-slate-500 mt-0.5">
+                <p class="text-xs text-slate-600 mt-0.5">
                   Toggle skills you have mastered. Your readiness bar updates in real time.
                 </p>
               </div>
-              <span class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 text-xs font-bold self-start sm:self-auto">
+              <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold self-start sm:self-auto">
                 {{ readinessPct() }}% Stream Ready
               </span>
             </div>
@@ -312,7 +314,7 @@ type DomainCareerTab = 'roadmap' | 'skills' | 'mock_prep' | 'projects';
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div
                 *ngFor="let category of skillCategories"
-                class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3"
+                class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-3"
               >
                 <div class="flex items-center justify-between border-b border-slate-200/70 pb-2">
                   <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">{{ category }}</h4>
@@ -322,7 +324,7 @@ type DomainCareerTab = 'roadmap' | 'skills' | 'mock_prep' | 'projects';
                 <div class="space-y-2">
                   <label
                     *ngFor="let sk of getSkillsByCategory(domain, category)"
-                    class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 hover:border-blue-300 cursor-pointer transition-colors"
+                    class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 hover:border-blue-400 cursor-pointer transition-all duration-150"
                   >
                     <input
                       type="checkbox"
@@ -335,10 +337,10 @@ type DomainCareerTab = 'roadmap' | 'skills' | 'mock_prep' | 'projects';
                         {{ sk.name }}
                       </div>
                       <span
-                        class="inline-block mt-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold"
-                        [ngClass]="sk.priority === 'Must-Have' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-slate-100 text-slate-600'"
+                        class="inline-block mt-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold border"
+                        [ngClass]="isSkillChecked(domain.id, sk.name) ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : sk.priority === 'Must-Have' ? 'bg-violet-50 text-violet-700 border-violet-200' : 'bg-amber-50 text-amber-700 border-amber-200'"
                       >
-                        {{ sk.priority }}
+                        {{ isSkillChecked(domain.id, sk.name) ? 'Mastered' : sk.priority }}
                       </span>
                     </div>
                   </label>
@@ -354,9 +356,9 @@ type DomainCareerTab = 'roadmap' | 'skills' | 'mock_prep' | 'projects';
           <!-- ========================================================================= -->
           <!-- TAB 3: DOMAIN MOCK PREPARATION -->
           <!-- ========================================================================= -->
-          <div *ngIf="activeTab() === 'mock_prep'" class="space-y-6">
+          <div *ngIf="activeTab() === 'mock_prep'" class="animate-fade-in-up space-y-6">
             <!-- Coding / Case Focus & Quiz Topics -->
-            <div class="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-xs space-y-4">
+            <div class="bg-white rounded-xl p-4 sm:p-6 border border-slate-200 shadow-sm space-y-4">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Coding, Case & Assessment Focus</h3>
                 <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 self-start sm:self-auto">
@@ -462,7 +464,7 @@ type DomainCareerTab = 'roadmap' | 'skills' | 'mock_prep' | 'projects';
                     <button
                       type="button"
                       (click)="saveMockAnswer(q)"
-                      class="px-4 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs shadow-xs cursor-pointer"
+                      class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-medium text-xs shadow-sm transition-all duration-150 active:scale-[0.98] cursor-pointer"
                     >
                       Save Practice Response
                     </button>
@@ -482,19 +484,19 @@ type DomainCareerTab = 'roadmap' | 'skills' | 'mock_prep' | 'projects';
           <!-- ========================================================================= -->
           <!-- TAB 4: PROJECTS & CERTIFICATIONS -->
           <!-- ========================================================================= -->
-          <div *ngIf="activeTab() === 'projects'" class="space-y-6">
-            <div class="bg-white rounded-3xl p-4 sm:p-6 lg:p-8 border border-slate-200/80 shadow-xs space-y-5">
+          <div *ngIf="activeTab() === 'projects'" class="animate-fade-in-up space-y-6">
+            <div class="bg-white rounded-xl p-4 sm:p-6 lg:p-8 border border-slate-200 shadow-sm space-y-5">
               <div class="border-b border-slate-100 pb-3">
                 <h3 class="text-lg font-extrabold text-slate-900">Capstone Projects for {{ domain.title }}</h3>
-                <p class="text-xs text-slate-500">Build portfolio-ready projects aligned with hiring expectations in this stream.</p>
+                <p class="text-xs text-slate-600">Build portfolio-ready projects aligned with hiring expectations in this stream.</p>
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div *ngFor="let proj of domain.projects" class="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between gap-4">
+                <div *ngFor="let proj of domain.projects" class="p-5 rounded-xl border border-slate-200 bg-white shadow-sm flex flex-col justify-between gap-4 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md">
                   <div class="space-y-2.5">
                     <span
                       class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border"
-                      [ngClass]="proj.difficulty === 'Advanced' ? 'bg-purple-50 text-purple-700 border-purple-200' : proj.difficulty === 'Intermediate' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'"
+                      [ngClass]="proj.difficulty === 'Advanced' ? 'bg-violet-50 text-violet-700 border-violet-200' : proj.difficulty === 'Intermediate' ? 'bg-cyan-50 text-cyan-700 border-cyan-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'"
                     >
                       {{ proj.difficulty }}
                     </span>

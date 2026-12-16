@@ -22,18 +22,22 @@ import { EmptyStateComponent } from '../../../shared/ui/empty-state.component';
     EmptyStateComponent
   ],
   template: `
-    <div class="space-y-6 animate-in fade-in duration-300">
+    <div class="space-y-6 animate-fade-in-up">
       <!-- Page Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Placement Drives & Openings</h1>
-          <p class="text-sm text-slate-500 mt-1">
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
+        <div class="relative z-10">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-400/25 text-white border border-cyan-200/40 backdrop-blur-md mb-2">
+            <app-icon name="briefcase" [size]="13"></app-icon>
+            Verified Campus Drives
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Placement Drives & Openings</h1>
+          <p class="text-white/90 text-sm mt-1">
             Explore active recruitment drives verified by the university placement department.
           </p>
         </div>
 
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-100">
+        <div class="relative z-10 flex items-center gap-2 shrink-0">
+          <span class="text-xs font-bold px-3.5 py-2 rounded-xl bg-white/15 backdrop-blur-md text-white border border-white/25">
             {{ filteredJobs().length }} Opportunities Available
           </span>
         </div>
@@ -244,7 +248,7 @@ import { EmptyStateComponent } from '../../../shared/ui/empty-state.component';
                 type="button"
                 (click)="apply(job.id)"
                 [disabled]="studentService.currentStudent().cgpa < job.minimumCgpa"
-                class="flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-semibold text-xs text-center shadow-xs transition-colors"
+                class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-medium text-xs text-center shadow-sm transition-all duration-150 active:scale-[0.98]"
               >
                 Apply Now
               </button>

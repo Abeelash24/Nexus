@@ -111,7 +111,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
             <button
               type="button"
               (click)="openEditModal()"
-              class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-xs flex items-center justify-center gap-2 transition-all hover:scale-[1.02]"
+              class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-medium text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98]"
             >
               <app-icon name="edit-3" [size]="16"></app-icon>
               Edit Profile
@@ -277,39 +277,39 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
       <!-- ========================================================================= -->
       <!-- SECTION 2: PLACEMENT READINESS SCORECARD (MATHEMATICAL MODEL) -->
       <!-- ========================================================================= -->
-      <div class="bg-linear-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-4 sm:p-6 lg:p-8 shadow-xl border border-indigo-800/40 relative overflow-hidden">
-        <div class="absolute right-0 top-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 text-white rounded-3xl p-4 sm:p-6 lg:p-8 shadow-xl shadow-blue-500/20 border border-white/20 relative overflow-hidden">
+        <div class="absolute right-0 top-0 w-96 h-96 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
 
         <div class="relative z-10 space-y-6">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div class="flex items-center gap-2">
-                <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 flex items-center gap-1.5">
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-400/25 text-white border border-cyan-200/40 backdrop-blur-md flex items-center gap-1.5">
                   <app-icon name="sparkles" [size]="13"></app-icon>
                   Placement Intelligence Engine
                 </span>
                 <span
                   class="px-2.5 py-0.5 rounded-full text-xs font-bold"
-                  [ngClass]="readiness().tierReadiness === 'Tier-1 Ready' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'"
+                  [ngClass]="readiness().tierReadiness === 'Tier-1 Ready' ? 'bg-emerald-400/25 text-white border border-emerald-200/40' : 'bg-amber-400/25 text-white border border-amber-200/40'"
                 >
                   {{ readiness().tierReadiness }}
                 </span>
               </div>
               <h2 class="text-2xl font-black tracking-tight mt-2 text-white">Student Placement Readiness Analysis</h2>
-              <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
+              <p class="text-xs sm:text-sm text-white/90 mt-1 max-w-2xl">
                 Dynamic score mathematically synthesized from your verified profile strength, applied company skill match rate, task challenges completion, and active recruitment drives.
               </p>
             </div>
 
             <!-- Big Circular Score Gauge -->
-            <div class="flex items-center gap-4 bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/15 self-start md:self-auto">
-              <div class="relative w-16 h-16 flex items-center justify-center rounded-2xl bg-indigo-600/60 border border-indigo-400/40 font-black text-2xl text-white shadow-inner">
+            <div class="flex items-center gap-4 bg-white/15 backdrop-blur-md p-4 rounded-2xl border border-white/25 self-start md:self-auto">
+              <div class="relative w-16 h-16 flex items-center justify-center rounded-2xl bg-white/20 border border-white/30 font-black text-2xl text-white shadow-inner">
                 {{ readiness().overallScore }}
               </div>
               <div>
-                <div class="text-[10px] uppercase font-bold tracking-wider text-indigo-200">Readiness Score</div>
+                <div class="text-[10px] uppercase font-bold tracking-wider text-white/80">Readiness Score</div>
                 <div class="text-sm font-extrabold text-white">{{ readiness().overallScore }} / 100</div>
-                <div class="text-[11px] text-emerald-300 font-semibold">{{ readiness().completionRate }}% Tasks Cleared</div>
+                <div class="text-[11px] text-emerald-200 font-semibold">{{ readiness().completionRate }}% Tasks Cleared</div>
               </div>
             </div>
           </div>
@@ -317,15 +317,15 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
           <!-- 4 Score Weights Breakdown Bars -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
             <!-- 1. Profile Strength (25%) -->
-            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+            <div class="p-4 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 space-y-2">
               <div class="flex items-center justify-between text-xs">
-                <span class="text-slate-300 font-medium">Profile Completeness (25%)</span>
+                <span class="text-white/90 font-medium">Profile Completeness (25%)</span>
                 <span class="font-bold text-white">{{ student().profileCompletion }}%</span>
               </div>
-              <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
-                <div class="h-full bg-blue-500 rounded-full transition-all duration-500" [style.width]="student().profileCompletion + '%'"></div>
+              <div class="w-full h-2 bg-white/20 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full transition-all duration-700 ease-out" [style.width]="student().profileCompletion + '%'"></div>
               </div>
-              <div class="text-[11px] text-slate-400">Contributes {{ readiness().profileStrengthWeight }}/25 pts</div>
+              <div class="text-[11px] text-white/80">Contributes {{ readiness().profileStrengthWeight }}/25 pts</div>
             </div>
 
             <!-- 2. Skill Match Rate (35%) -->

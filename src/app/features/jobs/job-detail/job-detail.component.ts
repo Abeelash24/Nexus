@@ -79,7 +79,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
               type="button"
               (click)="apply()"
               [disabled]="studentService.currentStudent().cgpa < job()!.minimumCgpa"
-              class="px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-md shadow-blue-500/20 transition-all hover:scale-[1.02]"
+              class="px-6 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-medium text-sm shadow-sm transition-all duration-150 active:scale-[0.98]"
             >
               Apply for Role
             </button>

@@ -102,7 +102,10 @@ export interface SmartNavItem {
       <!-- Right: Role Portal Badge + Notifications + Profile -->
       <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <!-- Authorized Role Badge (Desktop) -->
-        <div class="hidden 2xl:flex items-center gap-1.5 px-2.5 py-1 bg-slate-100/90 rounded-2xl border border-slate-200/80 text-[11px] font-semibold text-slate-700 shadow-2xs">
+        <div
+          class="hidden 2xl:flex items-center gap-1.5 px-2.5 py-1 rounded-2xl border text-[11px] font-semibold shadow-2xs"
+          [ngClass]="activeRole() === 'student' ? 'bg-cyan-50 text-blue-700 border-cyan-200/80' : 'bg-slate-100/90 border-slate-200/80 text-slate-700'"
+        >
           <span>{{ getRoleEmoji(activeRole()) }}</span>
           <span class="capitalize">{{ activeRole() }} Portal</span>
         </div>
@@ -478,7 +481,7 @@ export class HeaderComponent {
     const role = this.activeRole();
     switch (role) {
       case 'student':
-        return '[&.active-nav-link]:bg-blue-50 [&.active-nav-link]:text-blue-700 [&.active-nav-link]:border-blue-200/80 [&.active-nav-link]:font-semibold [&.active-nav-link]:shadow-2xs';
+        return '[&.active-nav-link]:bg-white [&.active-nav-link]:text-blue-600 [&.active-nav-link]:border-blue-600 [&.active-nav-link]:font-semibold [&.active-nav-link]:shadow-xs';
       case 'alumni':
         return '[&.active-nav-link]:bg-purple-50 [&.active-nav-link]:text-purple-700 [&.active-nav-link]:border-purple-200/80 [&.active-nav-link]:font-semibold [&.active-nav-link]:shadow-2xs';
       case 'recruiter':

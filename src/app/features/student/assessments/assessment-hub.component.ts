@@ -13,33 +13,34 @@ import { IconComponent } from '../../../shared/icons/icon.component';
   template: `
     <div class="space-y-6 animate-in fade-in duration-300 pb-12">
       <!-- Top Title Bar -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
-            <span>Mock Assessments & Coding Sandbox</span>
-            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
-              Preparation Engine
-            </span>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-400/25 text-white border border-cyan-200/40 backdrop-blur-md mb-2">
+            <app-icon name="code" [size]="13"></app-icon>
+            Preparation Engine
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Mock Assessments & Coding Sandbox
           </h1>
-          <p class="text-sm text-slate-500 mt-1">
+          <p class="text-white/90 text-sm mt-1">
             Practice timed aptitude tests, core technical evaluations, and hands-on algorithmic coding challenges designed for campus placements.
           </p>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
           <button
             type="button"
             (click)="activeView.set('browse')"
-            class="px-4 py-2 rounded-xl text-xs font-semibold transition-all"
-            [ngClass]="activeView() === 'browse' ? 'bg-blue-600 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'"
+            class="px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-150 active:scale-[0.98]"
+            [ngClass]="activeView() === 'browse' ? 'bg-white text-blue-700 shadow-sm' : 'bg-white/15 text-white border border-white/25 backdrop-blur-md hover:bg-white/25'"
           >
             Available Tests
           </button>
           <button
             type="button"
             (click)="activeView.set('history')"
-            class="px-4 py-2 rounded-xl text-xs font-semibold transition-all"
-            [ngClass]="activeView() === 'history' ? 'bg-blue-600 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'"
+            class="px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-150 active:scale-[0.98]"
+            [ngClass]="activeView() === 'history' ? 'bg-white text-blue-700 shadow-sm' : 'bg-white/15 text-white border border-white/25 backdrop-blur-md hover:bg-white/25'"
           >
             Attempt History ({{ studentAttempts().length }})
           </button>
