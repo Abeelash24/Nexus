@@ -13,7 +13,7 @@ import { ToastService } from '../../../core/services/toast.service';
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, IconComponent],
   template: `
-    <div class="space-y-6 animate-in fade-in duration-300 pb-16">
+    <div class="space-y-6 animate-fade-in-up pb-16">
       <!-- Error Alert with Retry -->
       <div
         *ngIf="recruiterService.error()"
@@ -36,26 +36,26 @@ import { ToastService } from '../../../core/services/toast.service';
       </div>
 
       <!-- Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div class="flex items-center gap-2 mb-1">
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-400/25 text-white border border-indigo-200/40 backdrop-blur-md">
               {{ recruiterService.recruiterCompanyName() }}
             </span>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white border border-white/25 backdrop-blur-md">
               Campus Placement Drives
             </span>
           </div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Placement Drives Management</h1>
-          <p class="text-sm text-slate-500 mt-1">
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Placement Drives Management</h1>
+          <p class="text-white/90 text-sm mt-1">
             Create on-campus and virtual hiring drives, customize eligibility cutoffs, upload promotional banners, and publish opportunities.
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
           <a
             routerLink="/recruiter/jobs"
-            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm flex items-center gap-2 transition-colors"
+            class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md font-semibold text-xs sm:text-sm flex items-center gap-2 transition-colors duration-150"
           >
             <app-icon name="briefcase" [size]="16"></app-icon>
             View Job Postings
@@ -63,7 +63,7 @@ import { ToastService } from '../../../core/services/toast.service';
           <button
             type="button"
             (click)="openCreateModal()"
-            class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm flex items-center gap-2 shadow-md shadow-indigo-500/20 transition-all hover:scale-[1.02]"
+            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-medium text-xs sm:text-sm flex items-center gap-2 shadow-sm border border-white/25 transition-all duration-150 active:scale-[0.98]"
           >
             <app-icon name="plus" [size]="16"></app-icon>
             + Create Placement Drive
@@ -73,7 +73,7 @@ import { ToastService } from '../../../core/services/toast.service';
 
       <!-- Quick Metrics Overview -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+        <div class="p-5 rounded-xl bg-white border border-slate-200 shadow-sm transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md">
           <div class="flex items-center justify-between text-slate-500 mb-2">
             <span class="text-xs font-bold uppercase tracking-wider">Total Drives</span>
             <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
@@ -397,7 +397,7 @@ import { ToastService } from '../../../core/services/toast.service';
 
       <!-- CREATE / EDIT PLACEMENT DRIVE MODAL -->
       <div *ngIf="showModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto space-y-5 custom-scrollbar">
+        <div class="animate-scale-in bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto space-y-5 custom-scrollbar">
           <div class="flex items-center justify-between pb-3 border-b border-slate-100">
             <div>
               <h3 class="text-base font-bold text-slate-900">

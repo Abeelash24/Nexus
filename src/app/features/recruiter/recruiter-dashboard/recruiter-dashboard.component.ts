@@ -13,7 +13,7 @@ import { ToastService } from '../../../core/services/toast.service';
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, IconComponent, StatCardComponent],
   template: `
-    <div class="space-y-8 animate-in fade-in duration-300 pb-12">
+    <div class="space-y-8 animate-fade-in-up pb-12">
       <!-- Error Alert with Retry -->
       <div
         *ngIf="recruiterService.error()"
@@ -36,7 +36,7 @@ import { ToastService } from '../../../core/services/toast.service';
       </div>
 
       <!-- Top Recruiter Welcome Hero with Company Logo -->
-      <div class="bg-linear-to-r from-blue-700 via-indigo-700 to-slate-900 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/15 relative overflow-hidden">
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 relative overflow-hidden">
         <div class="absolute right-0 top-0 w-96 h-96 bg-white/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
 
         <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -70,14 +70,14 @@ import { ToastService } from '../../../core/services/toast.service';
 
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2 mb-2">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white backdrop-blur-xs border border-white/20">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-400/25 text-white backdrop-blur-md border border-indigo-200/40">
                   <app-icon name="building" [size]="14"></app-icon>
                   {{ recruiterService.recruiterCompanyName() }} Talent Acquisition Portal
                 </span>
                 <button
                   type="button"
                   (click)="openLogoModal()"
-                  class="text-[11px] font-semibold text-blue-200 hover:text-white underline underline-offset-2 flex items-center gap-1 transition-colors cursor-pointer"
+                  class="text-[11px] font-semibold text-white/90 hover:text-white underline underline-offset-2 flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <app-icon name="edit-2" [size]="11"></app-icon>
                   Edit Brand Logo
@@ -86,7 +86,7 @@ import { ToastService } from '../../../core/services/toast.service';
               <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight break-words">
                 Recruiter & Hiring Workspace
               </h1>
-              <p class="text-blue-100 text-sm sm:text-base mt-1.5 max-w-xl leading-relaxed">
+              <p class="text-white/90 text-sm sm:text-base mt-1.5 max-w-xl leading-relaxed">
                 Track student candidate pipelines, schedule technical interview rounds, manage job descriptions, and roll out verified placement offers.
               </p>
             </div>
@@ -96,27 +96,27 @@ import { ToastService } from '../../../core/services/toast.service';
             <button
               type="button"
               (click)="openLogoModal()"
-              class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs sm:text-sm border border-white/25 backdrop-blur-xs transition-all flex items-center gap-1.5 cursor-pointer"
+              class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs sm:text-sm border border-white/25 backdrop-blur-md transition-all duration-150 active:scale-[0.98] flex items-center gap-1.5 cursor-pointer"
             >
               <app-icon name="image" [size]="15"></app-icon>
               Manage Logo
             </button>
             <a
               routerLink="/recruiter/drives"
-              class="px-5 py-2.5 rounded-xl bg-white text-blue-700 font-semibold text-xs sm:text-sm hover:bg-blue-50 shadow-md transition-all hover:scale-[1.02] flex items-center gap-1.5"
+              class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-medium text-xs sm:text-sm border border-white/25 shadow-sm transition-all duration-150 active:scale-[0.98] flex items-center gap-1.5"
             >
               <app-icon name="plus" [size]="15"></app-icon>
               + Create Placement Drive
             </a>
             <a
               routerLink="/recruiter/jobs"
-              class="px-4 py-2.5 rounded-xl bg-white/20 hover:bg-white/30 text-white font-semibold text-xs sm:text-sm border border-white/30 backdrop-blur-xs transition-all"
+              class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs sm:text-sm border border-white/25 backdrop-blur-md transition-all duration-150 active:scale-[0.98]"
             >
               Post Job Opening
             </a>
             <a
               routerLink="/recruiter/applicants"
-              class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm border border-white/20 backdrop-blur-xs transition-all"
+              class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs sm:text-sm border border-white/25 backdrop-blur-md transition-all duration-150 active:scale-[0.98]"
             >
               Review Pipeline ({{ recruiterService.totalApplicants() }})
             </a>

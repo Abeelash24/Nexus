@@ -12,7 +12,7 @@ import { ToastService } from '../../../core/services/toast.service';
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, IconComponent],
   template: `
-    <div class="space-y-6 animate-in fade-in duration-300 pb-16">
+    <div class="space-y-6 animate-fade-in-up pb-16">
       <!-- Error Alert with Retry -->
       <div
         *ngIf="recruiterService.error()"
@@ -35,26 +35,26 @@ import { ToastService } from '../../../core/services/toast.service';
       </div>
 
       <!-- Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div class="flex items-center gap-2 mb-1">
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-400/25 text-white border border-indigo-200/40 backdrop-blur-md">
               {{ recruiterService.recruiterCompanyName() }}
             </span>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white border border-white/25 backdrop-blur-md">
               Open Positions
             </span>
           </div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Job Openings & Roles</h1>
-          <p class="text-sm text-slate-500 mt-1">
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Job Openings & Roles</h1>
+          <p class="text-white/90 text-sm mt-1">
             Manage individual job openings, customize eligibility cutoffs, specify technical domain requirements, and track applicants.
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
           <a
             routerLink="/recruiter/drives"
-            class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs sm:text-sm flex items-center gap-2 transition-colors"
+            class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md font-semibold text-xs sm:text-sm flex items-center gap-2 transition-colors duration-150"
           >
             <app-icon name="calendar" [size]="16"></app-icon>
             Placement Drives
@@ -62,7 +62,7 @@ import { ToastService } from '../../../core/services/toast.service';
           <button
             type="button"
             (click)="openCreateModal()"
-            class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm flex items-center gap-2 shadow-md shadow-blue-500/20 transition-all hover:scale-[1.02]"
+            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-medium text-xs sm:text-sm flex items-center gap-2 shadow-sm border border-white/25 transition-all duration-150 active:scale-[0.98]"
           >
             <app-icon name="plus" [size]="16"></app-icon>
             + Post New Job Opening
@@ -72,18 +72,18 @@ import { ToastService } from '../../../core/services/toast.service';
 
       <!-- SKELETON LOADING STATE -->
       <div *ngIf="recruiterService.isLoading() && !recruiterService.isInitialized()" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div *ngFor="let _ of [1,2,3,4]" class="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs animate-pulse space-y-4">
+        <div *ngFor="let _ of [1,2,3,4]" class="p-6 rounded-xl bg-white border border-slate-200 shadow-sm space-y-4">
           <div class="flex justify-between items-start">
             <div class="space-y-1.5">
-              <div class="h-3 w-20 bg-slate-200 rounded"></div>
-              <div class="h-5 w-48 bg-slate-200 rounded"></div>
+              <div class="h-3 w-20 skeleton-shimmer rounded"></div>
+              <div class="h-5 w-48 skeleton-shimmer rounded"></div>
             </div>
-            <div class="h-5 w-16 bg-slate-200 rounded-full"></div>
+            <div class="h-5 w-16 skeleton-shimmer rounded-full"></div>
           </div>
-          <div class="h-12 bg-slate-100 rounded-xl"></div>
+          <div class="h-12 skeleton-shimmer rounded-xl"></div>
           <div class="grid grid-cols-2 gap-2">
-            <div class="h-10 bg-slate-100 rounded-xl"></div>
-            <div class="h-10 bg-slate-100 rounded-xl"></div>
+            <div class="h-10 skeleton-shimmer rounded-xl"></div>
+            <div class="h-10 skeleton-shimmer rounded-xl"></div>
           </div>
         </div>
       </div>
@@ -92,7 +92,7 @@ import { ToastService } from '../../../core/services/toast.service';
       <div *ngIf="!recruiterService.isLoading() || recruiterService.isInitialized()" class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div
           *ngFor="let job of recruiterService.recruiterJobs()"
-          class="rounded-3xl bg-white border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group"
+          class="rounded-xl bg-white border border-slate-200 shadow-sm transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between overflow-hidden group"
         >
           <div>
             <!-- Banner Preview if available -->
@@ -247,7 +247,7 @@ import { ToastService } from '../../../core/services/toast.service';
 
       <!-- Create / Edit Job Modal -->
       <div *ngIf="showModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-4 custom-scrollbar">
+        <div class="animate-scale-in bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-4 custom-scrollbar">
           <div class="flex items-center justify-between pb-3 border-b border-slate-100">
             <div>
               <h3 class="text-base font-bold text-slate-900">

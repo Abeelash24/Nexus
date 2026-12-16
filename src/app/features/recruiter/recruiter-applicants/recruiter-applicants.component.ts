@@ -9,14 +9,13 @@ import { SupabaseService } from '../../../core/services/supabase.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { Application, ApplicationStatus } from '../../../core/models/application.model';
 import { IconComponent } from '../../../shared/icons/icon.component';
-import { BadgeComponent } from '../../../shared/ui/badge.component';
 
 @Component({
   selector: 'app-recruiter-applicants',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, BadgeComponent],
+  imports: [CommonModule, FormsModule, IconComponent],
   template: `
-    <div class="space-y-6 animate-in fade-in duration-300 pb-12">
+    <div class="space-y-6 animate-fade-in-up pb-12">
       <!-- Error Alert with Retry -->
       <div
         *ngIf="recruiterService.error()"
@@ -39,20 +38,23 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
       </div>
 
       <!-- Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 rounded-3xl p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-blue-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div class="flex items-center gap-2 mb-1">
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-400/25 text-white border border-indigo-200/40 backdrop-blur-md">
               {{ recruiterService.recruiterCompanyName() }}
             </span>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white border border-white/25 backdrop-blur-md">
+              Applicant Tracking
+            </span>
           </div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Candidate Recruitment Pipeline</h1>
-          <p class="text-sm text-slate-500 mt-1">Review student applications, analyze candidate skill matches, shortlist profiles, and extend offers.</p>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Candidate Recruitment Pipeline</h1>
+          <p class="text-white/90 text-sm mt-1">Review student applications, analyze candidate skill matches, shortlist profiles, and extend offers.</p>
         </div>
       </div>
 
       <!-- Filters & Search Toolbar -->
-      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-3">
+      <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <input
@@ -104,7 +106,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
       </div>
 
       <!-- Applicants List -->
-      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs border-collapse">
             <thead>
@@ -142,7 +144,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
 
               <!-- LOADED ROWS -->
               <ng-container *ngIf="!recruiterService.isLoading() || recruiterService.isInitialized()">
-                <tr *ngFor="let app of filteredApplications()" class="hover:bg-slate-50/70 transition-colors">
+                <tr *ngFor="let app of filteredApplications()" class="transition-colors duration-150 hover:bg-slate-50/90">
                   <td class="py-4 px-4 sm:px-6">
                     <div class="flex items-center gap-3">
                       <img
@@ -193,9 +195,20 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
                   </td>
 
                   <td class="py-4 px-4">
-                    <app-badge [variant]="app.status === 'Selected' ? 'success' : app.status === 'Rejected' ? 'error' : app.status === 'Technical Interview' ? 'primary' : 'warning'">
+                    <span
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border"
+                      [ngClass]="
+                        app.status === 'Selected' || app.status === 'Shortlisted'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : app.status === 'Technical Interview' || app.status === 'HR Interview'
+                            ? 'bg-cyan-50 text-cyan-700 border-cyan-200'
+                            : app.status === 'Rejected'
+                              ? 'bg-rose-50 text-rose-700 border-rose-200'
+                              : 'bg-amber-50 text-amber-700 border-amber-200'
+                      "
+                    >
                       {{ app.status }}
-                    </app-badge>
+                    </span>
                   </td>
 
                   <td class="py-4 px-4 sm:px-6 text-right">
@@ -205,7 +218,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
                         *ngIf="getResumeUrl(app)"
                         (click)="openApplicantResume(app)"
                         [disabled]="loadingResumeId() === app.id"
-                        class="p-1.5 rounded-lg border border-slate-200 text-blue-600 hover:bg-blue-50 transition-colors disabled:opacity-50"
+                        class="p-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors duration-150 disabled:opacity-50"
                         title="View Verified Student Resume"
                       >
                         <span *ngIf="loadingResumeId() === app.id" class="w-3.5 h-3.5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin inline-block"></span>
@@ -214,23 +227,23 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
                       <button
                         type="button"
                         (click)="openCandidateWithAiFit(app)"
-                        class="px-2.5 py-1.5 rounded-lg bg-linear-to-r from-cyan-50 to-indigo-50 hover:from-cyan-100 hover:to-indigo-100 text-indigo-700 border border-indigo-200/80 font-bold text-xs flex items-center gap-1 transition-all shadow-2xs"
+                        class="px-2.5 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 font-bold text-xs flex items-center gap-1 transition-colors duration-150 shadow-2xs"
                         title="Evaluate Candidate Fit with Gemini AI"
                       >
-                        <app-icon name="sparkles" [size]="13" customClass="text-indigo-600"></app-icon>
+                        <app-icon name="sparkles" [size]="13" customClass="text-violet-600"></app-icon>
                         <span>AI Fit</span>
                       </button>
                       <button
                         type="button"
                         (click)="openUpdateStatusModal(app)"
-                        class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-xs transition-colors"
+                        class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-medium text-xs shadow-sm transition-all duration-150 active:scale-[0.98]"
                       >
                         Update Stage
                       </button>
                       <button
                         type="button"
                         (click)="inspectCandidate(app)"
-                        class="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors"
+                        class="p-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors duration-150"
                         title="Inspect Candidate"
                       >
                         <app-icon name="eye" [size]="15"></app-icon>
@@ -274,7 +287,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
 
       <!-- Update Stage Modal -->
       <div *ngIf="selectedAppForStage" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div class="animate-scale-in bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
           <div class="flex items-center justify-between pb-3 border-b border-slate-100">
             <h3 class="text-base font-bold text-slate-900">Update Candidate Stage</h3>
             <button (click)="selectedAppForStage = null" class="p-1 text-slate-400 hover:text-slate-600">
@@ -321,7 +334,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
 
       <!-- Candidate Inspection Drawer -->
       <div *ngIf="inspectingApp" class="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-xs">
-        <div class="w-full max-w-lg bg-white h-full shadow-2xl p-6 sm:p-8 overflow-y-auto space-y-6 animate-in slide-in-from-right duration-300 custom-scrollbar">
+        <div class="w-full max-w-lg bg-white h-full shadow-2xl p-6 sm:p-8 overflow-y-auto space-y-6 animate-slide-in-right custom-scrollbar">
           <div class="flex items-center justify-between pb-4 border-b border-slate-100">
             <div class="flex items-center gap-3">
               <img
