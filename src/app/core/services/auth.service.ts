@@ -440,11 +440,15 @@ export class AuthService {
         }
       }
 
-      // 1. Authenticate strictly through Supabase Auth GoTrue
-      const { data, error } = await this.supabase.auth.signInWithPassword({
-        email: targetEmail,
-        password: pwd
-      });
+      // 1. Authenticate strictly through Supabase Auth GoTrue (with timeout guard)
+      const { data, error } = await this.withTimeout(
+        this.supabase.auth.signInWithPassword({
+          email: targetEmail,
+          password: pwd
+        }),
+        15000,
+        'Authentication request timed out'
+      );
 
       if (error || !data.session || !data.user) {
         const errMsg = this.formatAuthError(error, 'Invalid email or password.');
@@ -533,21 +537,25 @@ export class AuthService {
         : undefined;
 
     try {
-      const { data: authData, error } = await this.supabase.auth.signUp({
-        email: cleanEmail,
-        password: data.password,
-        options: {
-          ...(emailRedirectTo ? { emailRedirectTo } : {}),
-          data: {
-            full_name: data.fullName.trim(),
-            role: safeRole,
-            username: (data.username || '').trim() || cleanEmail.split('@')[0],
-            department: data.department?.trim() || (safeRole === 'student' ? 'Computer Science & Engineering' : undefined),
-            company: data.company?.trim() || undefined,
-            company_name: data.company?.trim() || undefined
+      const { data: authData, error } = await this.withTimeout(
+        this.supabase.auth.signUp({
+          email: cleanEmail,
+          password: data.password,
+          options: {
+            ...(emailRedirectTo ? { emailRedirectTo } : {}),
+            data: {
+              full_name: data.fullName.trim(),
+              role: safeRole,
+              username: (data.username || '').trim() || cleanEmail.split('@')[0],
+              department: data.department?.trim() || (safeRole === 'student' ? 'Computer Science & Engineering' : undefined),
+              company: data.company?.trim() || undefined,
+              company_name: data.company?.trim() || undefined
+            }
           }
-        }
-      });
+        }),
+        15000,
+        'Registration request timed out'
+      );
 
       if (error) {
         const errMsg = this.formatAuthError(error, 'Registration failed.');
@@ -605,7 +613,28 @@ export class AuthService {
   }
 
   /**
-   * Convert low-level network/fetch exceptions (e.g. paused Supabase project or offline state)
+   * Race a promise against a timeout so stalled DNS/network requests never hang UI spinners.
+   */
+  private withTimeout<T>(promise: Promise<T>, ms: number, timeoutMessage: string): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        reject(new Error(`${timeoutMessage} (Failed to fetch)`));
+      }, ms);
+
+      promise
+        .then((val) => {
+          clearTimeout(timer);
+          resolve(val);
+        })
+        .catch((err) => {
+          clearTimeout(timer);
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Convert low-level network/DNS/fetch exceptions (e.g. ERR_NAME_NOT_RESOLVED or offline state)
    * into an actionable message for the user.
    */
   formatAuthError(err: any, fallback: string): string {
@@ -614,10 +643,10 @@ export class AuthService {
     const isNetworkFailure =
       errName === 'AuthRetryableFetchError' ||
       err instanceof TypeError ||
-      /failed to fetch|networkerror|network request failed|load failed|fetch/i.test(rawMsg);
+      /failed to fetch|err_name_not_resolved|networkerror|network request failed|load failed|timed out|fetch/i.test(rawMsg);
 
     if (isNetworkFailure) {
-      return 'Cannot reach the server. Please check your connection or wait 1–2 minutes while the database wakes up.';
+      return 'Unable to reach the authentication server. Please check your internet connection, disable VPN/ad-blockers, or switch DNS to 1.1.1.1 and try again.';
     }
 
     return rawMsg || fallback;

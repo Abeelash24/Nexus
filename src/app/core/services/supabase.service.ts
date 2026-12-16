@@ -10,15 +10,24 @@ export class SupabaseService {
   public readonly isConfigured: boolean;
 
   constructor() {
-    const cleanUrl = this.sanitizeEnvValue(environment.supabaseUrl);
+    const cleanUrl = this.sanitizeEnvValue(environment.supabaseUrl).replace(/\/+$/, '');
     const cleanKey = this.sanitizeEnvValue(environment.supabaseKey);
 
     const isPlaceholderUrl =
       !cleanUrl ||
       /your[-_]?supabase|placeholder|example\.com/i.test(cleanUrl);
-    const hasValidHttps = cleanUrl.startsWith('https://');
 
-    if (isPlaceholderUrl || !hasValidHttps) {
+    let hasValidUrl = false;
+    if (!isPlaceholderUrl) {
+      try {
+        const parsed = new URL(cleanUrl);
+        hasValidUrl = parsed.protocol === 'https:' && Boolean(parsed.hostname);
+      } catch {
+        hasValidUrl = false;
+      }
+    }
+
+    if (isPlaceholderUrl || !hasValidUrl) {
       console.warn(
         '[SupabaseService] Invalid or missing SUPABASE_URL in environment configuration. ' +
         'Ensure environment.supabaseUrl is set to a valid https:// URL (e.g., https://<project-ref>.supabase.co).'
@@ -35,7 +44,7 @@ export class SupabaseService {
       );
     }
 
-    this.isConfigured = !isPlaceholderUrl && hasValidHttps && !isPlaceholderKey;
+    this.isConfigured = !isPlaceholderUrl && hasValidUrl && !isPlaceholderKey;
 
     if (this.isConfigured) {
       try {
