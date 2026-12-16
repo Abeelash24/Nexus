@@ -34,16 +34,21 @@ export class GeminiChatService {
 
   readonly hasApiKey = computed(() => this.apiKeySignal().trim().length > 0);
 
+  private sanitizeApiKey(key?: string | null): string {
+    if (!key) return '';
+    return key.trim().replace(/^['"]+|['"]+$/g, '').trim();
+  }
+
   private loadInitialApiKey(): string {
     try {
-      const stored = localStorage.getItem(this.API_KEY_STORAGE);
-      if (stored && stored.trim()) {
-        return stored.trim();
+      const stored = this.sanitizeApiKey(localStorage.getItem(this.API_KEY_STORAGE));
+      if (stored) {
+        return stored;
       }
     } catch {
       // ignore storage errors
     }
-    return (environment.geminiApiKey || '').trim();
+    return this.sanitizeApiKey(environment.geminiApiKey);
   }
 
   private loadInitialMessages(): CopilotMessage[] {
@@ -68,7 +73,7 @@ export class GeminiChatService {
   }
 
   setApiKey(key: string): void {
-    const clean = (key || '').trim();
+    const clean = this.sanitizeApiKey(key);
     this.apiKeySignal.set(clean);
     try {
       if (clean) {
@@ -224,10 +229,10 @@ export class GeminiChatService {
 
     try {
       const snapshot = await this.buildGroundingSnapshot();
-      const apiKey = this.apiKeySignal().trim();
+      const apiKey = this.sanitizeApiKey(this.apiKeySignal());
 
       if (!apiKey) {
-        const fallbackReply = this.buildOfflineFallbackResponse(cleanText, snapshot, false);
+        const fallbackReply = this.buildOfflineFallbackResponse(cleanText, snapshot, null);
         this.appendAssistantMessage(fallbackReply, true);
         return;
       }
@@ -246,9 +251,10 @@ export class GeminiChatService {
       const replyText = await this.callGeminiWithRetry(apiKey, systemInstruction, recentTurns);
       this.appendAssistantMessage(replyText, false);
     } catch (err: any) {
-      console.warn('[GeminiChatService] Falling back to offline snapshot response:', err?.message || err);
+      const reason = err?.message || 'Network or timeout error';
+      console.warn('[GeminiChatService] Falling back to offline snapshot response:', reason);
       const snapshot = await this.buildGroundingSnapshot();
-      const fallbackReply = this.buildOfflineFallbackResponse(cleanText, snapshot, true);
+      const fallbackReply = this.buildOfflineFallbackResponse(cleanText, snapshot, reason);
       this.appendAssistantMessage(fallbackReply, true);
     } finally {
       this.isGenerating.set(false);
@@ -273,7 +279,8 @@ export class GeminiChatService {
     systemInstruction: string,
     contents: { role: string; parts: { text: string }[] }[]
   ): Promise<string> {
-    const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+    const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+    let lastError = 'All Gemini model attempts failed.';
 
     for (let i = 0; i < models.length; i++) {
       const model = models[i];
@@ -301,13 +308,23 @@ export class GeminiChatService {
 
         clearTimeout(timer);
 
-        if (response.status === 404 && i < models.length - 1) {
-          continue;
-        }
-
         if (!response.ok) {
-          const errBody = await response.text().catch(() => '');
-          throw new Error(`Gemini API HTTP ${response.status}: ${errBody.slice(0, 180)}`);
+          const rawErr = await response.text().catch(() => '');
+          let parsedMsg = '';
+          try {
+            const errJson = JSON.parse(rawErr);
+            parsedMsg = errJson?.error?.message || '';
+          } catch {
+            parsedMsg = rawErr.slice(0, 160);
+          }
+
+          lastError = `HTTP ${response.status}: ${parsedMsg || response.statusText || 'Request failed'}`;
+
+          if ((response.status === 404 || response.status === 429) && i < models.length - 1) {
+            continue;
+          }
+
+          throw new Error(lastError);
         }
 
         const json = await response.json();
@@ -317,31 +334,43 @@ export class GeminiChatService {
           .trim();
 
         if (!candidateText) {
-          throw new Error('Empty Gemini response payload');
+          lastError = 'Empty Gemini response payload';
+          if (i < models.length - 1) {
+            continue;
+          }
+          throw new Error(lastError);
         }
 
         return candidateText;
-      } catch (err) {
+      } catch (err: any) {
         clearTimeout(timer);
-        if (i < models.length - 1 && String(err).includes('404')) {
+        if (err?.name === 'AbortError') {
+          lastError = 'Request timed out after 20s';
+        } else if (err?.message) {
+          lastError = err.message;
+        }
+        const shouldRetry =
+          i < models.length - 1 &&
+          (/HTTP (404|429)\b/i.test(lastError) || /Empty Gemini response/i.test(lastError));
+        if (shouldRetry) {
           continue;
         }
-        throw err;
+        throw new Error(lastError);
       }
     }
 
-    throw new Error('All Gemini model attempts failed.');
+    throw new Error(lastError);
   }
 
   private buildOfflineFallbackResponse(
     query: string,
     snapshot: Awaited<ReturnType<GeminiChatService['buildGroundingSnapshot']>>,
-    wasRateOrNetworkError: boolean
+    errorDetail: string | null
   ): string {
     const q = query.toLowerCase();
-    const headerNote = wasRateOrNetworkError
-      ? '*Live Gemini quota/network limit reached — generated from your live CareerNexus workspace snapshot:*\n\n'
-      : '*Using live CareerNexus workspace data (paste a free Google AI Studio key in Settings for full Gemini AI):*\n\n';
+    const headerNote = errorDetail
+      ? `*Gemini fallback (${errorDetail}) — answered from your live CareerNexus workspace snapshot:*\n\n`
+      : `*No Gemini API key saved — click the ⚙️ icon above to add your free AI Studio key.*\n\n`;
 
     if (q.includes('skill') || q.includes('missing') || q.includes('gap') || q.includes('readiness')) {
       if (!snapshot.domainTitle) {
