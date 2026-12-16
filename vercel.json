@@ -4,7 +4,7 @@
   "outputDirectory": "dist/placementconnect/browser",
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ],

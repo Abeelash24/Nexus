@@ -59,13 +59,13 @@ import { IconComponent } from '../../icons/icon.component';
           </div>
         </div>
 
-        <!-- One-Time Free-Tier Key Setup Banner -->
+        <!-- Optional Local Fallback Key Settings (collapsed unless ⚙️ is clicked) -->
         <div
-          *ngIf="!geminiChat.hasApiKey() || showKeySettings()"
-          class="bg-indigo-50/90 border-b border-indigo-200/80 px-3.5 py-2.5 space-y-2 shrink-0"
+          *ngIf="showKeySettings()"
+          class="animate-fade-in-up bg-indigo-50/90 border-b border-indigo-200/80 px-3.5 py-2.5 space-y-2 shrink-0"
         >
           <p class="text-[11px] text-indigo-950 leading-snug">
-            Paste free Google AI Studio key (<code class="font-mono font-bold">AIza...</code>) for live Gemini answers, or test immediately with built-in data mode.
+            <strong>Optional local fallback:</strong> Copilot works automatically via CareerNexus AI. Only add a personal AI Studio key (<code class="font-mono font-bold">AIza...</code>) for local development fallback.
           </p>
           <div class="flex items-center gap-1.5">
             <input
@@ -271,13 +271,13 @@ export class AiCopilotWidgetComponent {
     this.geminiChat.setApiKey(key);
     this.apiKeyInput = '';
     this.showKeySettings.set(false);
-    this.toast.success('API Key Saved', 'Gemini Copilot is now connected using your browser key.');
+    this.toast.success('Local Key Saved', 'Saved as optional browser fallback key for local development.');
   }
 
   removeApiKey() {
     this.geminiChat.clearApiKey();
     this.showKeySettings.set(false);
-    this.toast.info('API Key Cleared', 'Switched to built-in Demo Offline Fallback mode.');
+    this.toast.info('Local Key Cleared', 'Copilot will use the built-in CareerNexus AI server proxy.');
   }
 
   sendQuickPrompt(text: string) {

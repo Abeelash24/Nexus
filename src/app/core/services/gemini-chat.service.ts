@@ -276,15 +276,10 @@ export class GeminiChatService {
     this.persistMessages(updatedHistory);
     this.isGenerating.set(true);
 
-    try {
-      const snapshot = await this.buildGroundingSnapshot();
-      const apiKey = this.sanitizeApiKey(this.apiKeySignal());
+    let snapshot: Awaited<ReturnType<GeminiChatService['buildGroundingSnapshot']>> | null = null;
 
-      if (!apiKey) {
-        const fallbackReply = this.buildOfflineFallbackResponse(cleanText, snapshot, null);
-        this.appendAssistantMessage(fallbackReply, true);
-        return;
-      }
+    try {
+      snapshot = await this.buildGroundingSnapshot();
 
       const systemInstruction =
         `You are CareerNexus AI Copilot, a friendly, versatile, and knowledgeable AI assistant embedded inside the CareerNexus web application.\n` +
@@ -301,16 +296,104 @@ export class GeminiChatService {
         parts: [{ text: m.text }]
       }));
 
-      const replyText = await this.callGeminiWithRetry(apiKey, systemInstruction, recentTurns);
-      this.appendAssistantMessage(replyText, false);
+      // 1. Primary path: zero-config Vercel serverless proxy (/api/gemini)
+      const proxyResult = await this.callServerlessProxy(systemInstruction, recentTurns);
+      if (proxyResult.text) {
+        this.appendAssistantMessage(proxyResult.text, false);
+        return;
+      }
+
+      // 2. Optional local fallback when /api/gemini returns 404 or 503 (e.g. local ng serve)
+      if (proxyResult.allowLocalFallback) {
+        const localApiKey = this.sanitizeApiKey(this.apiKeySignal());
+        if (localApiKey) {
+          const directReply = await this.callGeminiWithRetry(localApiKey, systemInstruction, recentTurns);
+          this.appendAssistantMessage(directReply, false);
+          return;
+        }
+      }
+
+      // 3. Final fallback: structured live workspace snapshot answer
+      const fallbackReply = this.buildOfflineFallbackResponse(
+        cleanText,
+        snapshot,
+        proxyResult.error || null
+      );
+      this.appendAssistantMessage(fallbackReply, true);
     } catch (err: any) {
       const reason = err?.message || 'Network or timeout error';
       console.warn('[GeminiChatService] Falling back to offline snapshot response:', reason);
-      const snapshot = await this.buildGroundingSnapshot();
-      const fallbackReply = this.buildOfflineFallbackResponse(cleanText, snapshot, reason);
+      const resolvedSnapshot = snapshot || (await this.buildGroundingSnapshot());
+      const fallbackReply = this.buildOfflineFallbackResponse(cleanText, resolvedSnapshot, reason);
       this.appendAssistantMessage(fallbackReply, true);
     } finally {
       this.isGenerating.set(false);
+    }
+  }
+
+  private async callServerlessProxy(
+    systemInstruction: string,
+    contents: { role: string; parts: { text: string }[] }[]
+  ): Promise<{ text?: string; error?: string; allowLocalFallback?: boolean }> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+
+    try {
+      const response = await fetch('/api/gemini', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents, systemInstruction }),
+        signal: controller.signal
+      });
+
+      clearTimeout(timer);
+
+      const contentType = (response.headers.get('content-type') || '').toLowerCase();
+      const rawText = await response.text().catch(() => '');
+
+      // During local `ng serve`, unmatched `/api/*` paths can return SPA HTML (200 or 404)
+      if (!contentType.includes('application/json')) {
+        const isProxyUnavailable = response.status === 404 || response.status === 503 || response.ok;
+        return {
+          allowLocalFallback: isProxyUnavailable,
+          error: `HTTP ${response.status}: /api/gemini endpoint unavailable`
+        };
+      }
+
+      let payload: any = null;
+      try {
+        payload = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        return {
+          allowLocalFallback: response.status === 404 || response.status === 503,
+          error: `HTTP ${response.status}: Invalid JSON from /api/gemini`
+        };
+      }
+
+      if (!response.ok) {
+        const msg = payload?.error || response.statusText || 'Serverless proxy error';
+        return {
+          allowLocalFallback: response.status === 404 || response.status === 503,
+          error: `HTTP ${response.status}: ${msg}`
+        };
+      }
+
+      const replyText = typeof payload?.text === 'string' ? payload.text.trim() : '';
+      if (!replyText) {
+        return {
+          allowLocalFallback: false,
+          error: 'Empty response from /api/gemini'
+        };
+      }
+
+      return { text: replyText };
+    } catch (err: any) {
+      clearTimeout(timer);
+      const isTimeout = err?.name === 'AbortError';
+      return {
+        allowLocalFallback: !isTimeout,
+        error: isTimeout ? 'Request timed out after 25s' : err?.message || 'Network error reaching /api/gemini'
+      };
     }
   }
 
@@ -481,7 +564,7 @@ export class GeminiChatService {
     const q = query.toLowerCase();
     const headerNote = errorDetail
       ? `*Gemini fallback (${errorDetail}) — answered from your live CareerNexus workspace snapshot:*\n\n`
-      : `*No Gemini API key saved — click the ⚙️ icon above to add your free AI Studio key.*\n\n`;
+      : `*Live CareerNexus workspace snapshot fallback:*\n\n`;
 
     const driveStopWords = new Set([
       'the',
