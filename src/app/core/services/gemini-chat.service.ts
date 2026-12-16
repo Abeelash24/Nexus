@@ -27,6 +27,13 @@ export class GeminiChatService {
 
   private readonly API_KEY_STORAGE = 'careernexus_gemini_api_key';
   private readonly MESSAGES_STORAGE = 'careernexus_copilot_messages';
+  private readonly DEFAULT_MODELS = [
+    'gemini-3.8-flash',
+    'gemini-3.8-flash-lite',
+    'gemini-3.5-flash',
+    'gemini-3.5-flash-lite'
+  ];
+  private discoveredFlashModel: string | null = null;
 
   private apiKeySignal = signal<string>(this.loadInitialApiKey());
   readonly messages = signal<CopilotMessage[]>(this.loadInitialMessages());
@@ -283,87 +290,145 @@ export class GeminiChatService {
     systemInstruction: string,
     contents: { role: string; parts: { text: string }[] }[]
   ): Promise<string> {
-    const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+    const models = this.discoveredFlashModel
+      ? [this.discoveredFlashModel, ...this.DEFAULT_MODELS.filter(m => m !== this.discoveredFlashModel)]
+      : [...this.DEFAULT_MODELS];
+
     let lastError = 'All Gemini model attempts failed.';
+    let saw404 = false;
 
     for (let i = 0; i < models.length; i++) {
       const model = models[i];
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const result = await this.invokeGenerateContent(model, apiKey, systemInstruction, contents);
+      if (result.text) {
+        return result.text;
+      }
 
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 20000);
+      lastError = result.error || lastError;
+      if (result.status === 404) {
+        saw404 = true;
+      }
 
-      try {
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            system_instruction: {
-              parts: [{ text: systemInstruction }]
-            },
-            contents,
-            generationConfig: {
-              temperature: 0.6,
-              maxOutputTokens: 1200
-            }
-          }),
-          signal: controller.signal
-        });
+      const canRetryNext =
+        i < models.length - 1 &&
+        (result.status === 404 || result.status === 429 || result.isEmptyPayload);
 
-        clearTimeout(timer);
+      if (!canRetryNext) {
+        break;
+      }
+    }
 
-        if (!response.ok) {
-          const rawErr = await response.text().catch(() => '');
-          let parsedMsg = '';
-          try {
-            const errJson = JSON.parse(rawErr);
-            parsedMsg = errJson?.error?.message || '';
-          } catch {
-            parsedMsg = rawErr.slice(0, 160);
-          }
-
-          lastError = `HTTP ${response.status}: ${parsedMsg || response.statusText || 'Request failed'}`;
-
-          if ((response.status === 404 || response.status === 429) && i < models.length - 1) {
-            continue;
-          }
-
-          throw new Error(lastError);
+    // Automatic ListModels discovery if hardcoded model IDs returned 404
+    if (saw404) {
+      const discovered = await this.discoverTopFlashModel(apiKey, models);
+      if (discovered) {
+        this.discoveredFlashModel = discovered;
+        const retryResult = await this.invokeGenerateContent(discovered, apiKey, systemInstruction, contents);
+        if (retryResult.text) {
+          return retryResult.text;
         }
-
-        const json = await response.json();
-        const candidateText = json?.candidates?.[0]?.content?.parts
-          ?.map((p: any) => p?.text || '')
-          .join('')
-          .trim();
-
-        if (!candidateText) {
-          lastError = 'Empty Gemini response payload';
-          if (i < models.length - 1) {
-            continue;
-          }
-          throw new Error(lastError);
-        }
-
-        return candidateText;
-      } catch (err: any) {
-        clearTimeout(timer);
-        if (err?.name === 'AbortError') {
-          lastError = 'Request timed out after 20s';
-        } else if (err?.message) {
-          lastError = err.message;
-        }
-        const shouldRetry =
-          i < models.length - 1 &&
-          (/HTTP (404|429)\b/i.test(lastError) || /Empty Gemini response/i.test(lastError));
-        if (shouldRetry) {
-          continue;
-        }
-        throw new Error(lastError);
+        lastError = retryResult.error || lastError;
       }
     }
 
     throw new Error(lastError);
+  }
+
+  private async invokeGenerateContent(
+    model: string,
+    apiKey: string,
+    systemInstruction: string,
+    contents: { role: string; parts: { text: string }[] }[]
+  ): Promise<{ text?: string; status?: number; error?: string; isEmptyPayload?: boolean }> {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          system_instruction: {
+            parts: [{ text: systemInstruction }]
+          },
+          contents,
+          generationConfig: {
+            temperature: 0.6,
+            maxOutputTokens: 1200
+          }
+        }),
+        signal: controller.signal
+      });
+
+      clearTimeout(timer);
+
+      if (!response.ok) {
+        const rawErr = await response.text().catch(() => '');
+        let parsedMsg = '';
+        try {
+          const errJson = JSON.parse(rawErr);
+          parsedMsg = errJson?.error?.message || '';
+        } catch {
+          parsedMsg = rawErr.slice(0, 160);
+        }
+        return {
+          status: response.status,
+          error: `HTTP ${response.status}: ${parsedMsg || response.statusText || 'Request failed'}`
+        };
+      }
+
+      const json = await response.json();
+      const candidateText = json?.candidates?.[0]?.content?.parts
+        ?.map((p: any) => p?.text || '')
+        .join('')
+        .trim();
+
+      if (!candidateText) {
+        return { isEmptyPayload: true, error: 'Empty Gemini response payload' };
+      }
+
+      return { text: candidateText };
+    } catch (err: any) {
+      clearTimeout(timer);
+      const msg =
+        err?.name === 'AbortError'
+          ? 'Request timed out after 20s'
+          : err?.message || 'Network error';
+      return { error: msg };
+    }
+  }
+
+  private async discoverTopFlashModel(apiKey: string, alreadyTried: string[]): Promise<string | null> {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+
+    try {
+      const response = await fetch(url, { method: 'GET', signal: controller.signal });
+      clearTimeout(timer);
+      if (!response.ok) return null;
+
+      const data = await response.json();
+      const modelsList: any[] = Array.isArray(data?.models) ? data.models : [];
+
+      const flashModels = modelsList
+        .filter(
+          m =>
+            Array.isArray(m?.supportedGenerationMethods) &&
+            m.supportedGenerationMethods.includes('generateContent') &&
+            typeof m?.name === 'string' &&
+            m.name.toLowerCase().includes('flash')
+        )
+        .map(m => String(m.name).replace(/^models\//, ''))
+        .sort((a, b) => b.localeCompare(a, undefined, { numeric: true, sensitivity: 'base' }));
+
+      const untried = flashModels.find(id => !alreadyTried.includes(id));
+      return untried || flashModels[0] || null;
+    } catch {
+      clearTimeout(timer);
+      return null;
+    }
   }
 
   private buildOfflineFallbackResponse(
