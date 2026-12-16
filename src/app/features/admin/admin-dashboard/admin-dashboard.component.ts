@@ -10,6 +10,7 @@ import { SkillMatchingService } from '../../../core/services/skill-matching.serv
 import { CommandCenterService } from '../../../core/services/command-center.service';
 import { IconComponent } from '../../../shared/icons/icon.component';
 import { StatCardComponent } from '../../../shared/ui/stat-card.component';
+import { AdminDomainManagerComponent } from '../admin-domains/admin-domain-manager.component';
 
 export type AnalyticsDrawerType = 'placement-rate' | 'average-ctc' | 'pipeline-funnel' | 'department-performance';
 
@@ -21,7 +22,8 @@ export type AnalyticsDrawerType = 'placement-rate' | 'average-ctc' | 'pipeline-f
     FormsModule,
     RouterLink,
     IconComponent,
-    StatCardComponent
+    StatCardComponent,
+    AdminDomainManagerComponent
   ],
   template: `
     <div class="space-y-8 animate-in fade-in duration-300">
@@ -74,6 +76,32 @@ export type AnalyticsDrawerType = 'placement-rate' | 'average-ctc' | 'pipeline-f
         </div>
       </div>
 
+      <!-- Admin Dashboard Section Switcher -->
+      <div class="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-xs w-fit">
+        <button
+          type="button"
+          (click)="dashboardTab.set('overview')"
+          class="px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
+          [ngClass]="dashboardTab() === 'overview' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'"
+        >
+          <app-icon name="bar-chart-2" [size]="15"></app-icon>
+          <span>Placement Analytics</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="dashboardTab.set('domains')"
+          class="px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
+          [ngClass]="dashboardTab() === 'domains' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'"
+        >
+          <app-icon name="layers" [size]="15"></app-icon>
+          <span>Manage Domains</span>
+        </button>
+      </div>
+
+      <app-admin-domain-manager *ngIf="dashboardTab() === 'domains'"></app-admin-domain-manager>
+
+      <ng-container *ngIf="dashboardTab() === 'overview'">
       <!-- 4 Core High-Level Stat Cards (With Interactive Click Affordances) -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <app-stat-card
@@ -313,6 +341,7 @@ export type AnalyticsDrawerType = 'placement-rate' | 'average-ctc' | 'pipeline-f
           </div>
         </div>
       </div>
+      </ng-container>
     </div>
 
     <!-- ========================================================================= -->
@@ -928,6 +957,9 @@ export class AdminDashboardComponent {
   applicationService = inject(ApplicationService);
   skillMatchingService = inject(SkillMatchingService);
   commandService = inject(CommandCenterService);
+
+  // Active dashboard tab
+  dashboardTab = signal<'overview' | 'domains'>('overview');
 
   // Active slide-over drawer
   activeDrawer = signal<AnalyticsDrawerType | null>(null);
