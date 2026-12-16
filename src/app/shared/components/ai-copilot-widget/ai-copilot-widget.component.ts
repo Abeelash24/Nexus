@@ -74,7 +74,7 @@ interface MessageBlock {
               <span>CareerNexus AI Copilot</span>
             </div>
             <p class="text-xs text-slate-600 leading-relaxed">
-              Ask me anything—coding, debugging, study concepts, mock interview prep, or your live Career Hub roadmap, skills, and placement drives.
+              Hi! I'm your CareerNexus AI Copilot. Ask me anything—whether you want help with coding, study topics, writing, everyday questions, or your CareerNexus roadmap and drives.
             </p>
           </div>
 
@@ -167,8 +167,8 @@ interface MessageBlock {
           </div>
         </div>
 
-        <!-- Role-Aware Quick Prompt Chips -->
-        <div class="px-3 py-2 bg-white border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto custom-scrollbar shrink-0">
+        <!-- Balanced Quick Prompt Chips -->
+        <div class="px-3 pt-2 bg-white border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto pb-1 custom-scrollbar shrink-0">
           <button
             *ngFor="let chip of quickPrompts()"
             type="button"
@@ -273,30 +273,39 @@ export class AiCopilotWidgetComponent {
     switch (role) {
       case 'student':
         return [
+          'Explain a concept simply',
+          'Help me debug or write code',
           'What must-have skills am I missing?',
-          'Ask me 3 mock interview Qs for my stream',
+          'Quiz me for my interview prep',
           'Which placement drives match my skills?'
         ];
       case 'recruiter':
         return [
+          'Explain a concept simply',
+          'Help me debug or write code',
           'Summarize active placement drives',
-          'How should I evaluate top applicants?',
-          'Suggest technical interview focus areas'
+          'How should I evaluate top applicants?'
         ];
       case 'alumni':
         return [
+          'Explain a concept simply',
+          'Help me debug or write code',
           'How can I guide mentees effectively?',
-          'Summarize active career domains',
-          'Suggest mock interview questions'
+          'Quiz me for my interview prep'
         ];
       case 'admin':
         return [
+          'Explain a concept simply',
+          'Help me debug or write code',
           'Summarize active career domains',
-          'Which placement drives are open right now?',
-          'How to optimize domain roadmaps?'
+          'Which placement drives are open right now?'
         ];
       default:
-        return ['Summarize my workspace'];
+        return [
+          'Explain a concept simply',
+          'Help me debug or write code',
+          'Summarize my workspace'
+        ];
     }
   });
 

@@ -1,11 +1,12 @@
 const DEFAULT_MODELS = [
-  'gemini-4-hydrogen',
   'gemini-3.8-flash',
-  'gemini-3.5-flash-lite'
+  'gemini-3.5-flash-lite',
+  'gemini-4-hydrogen'
 ];
 
-const MAX_TURNS = 20;
-const MAX_CONTENTS_CHARS = 32000;
+const RETRYABLE_STATUSES = new Set([404, 429, 500, 503]);
+const MAX_TURNS = 24;
+const MAX_CONTENTS_CHARS = 48000;
 const MAX_SYSTEM_CHARS = 32000;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 20;
@@ -118,30 +119,58 @@ function validateAndNormalizePayload(body) {
   }
 
   let totalContentChars = 0;
-  const normalizedContents = [];
+  const filteredTurns = [];
 
   for (const turn of contents) {
     if (!turn || typeof turn !== 'object') {
       return { error: 'Each conversation item must be an object.', status: 400 };
     }
     const role = turn.role === 'model' ? 'model' : turn.role === 'user' ? 'user' : null;
-    if (!role || !Array.isArray(turn.parts) || turn.parts.length === 0) {
-      return { error: 'Each conversation turn must have a valid role and non-empty parts array.', status: 400 };
+    if (!role || !Array.isArray(turn.parts)) {
+      return { error: 'Each conversation turn must have a valid role and parts array.', status: 400 };
     }
 
-    const normalizedParts = [];
+    const validTexts = [];
     for (const part of turn.parts) {
       if (!part || typeof part.text !== 'string') {
         return { error: 'Each conversation part must contain string text.', status: 400 };
+      }
+      if (!part.text.trim()) {
+        continue;
       }
       totalContentChars += part.text.length;
       if (totalContentChars > MAX_CONTENTS_CHARS) {
         return { error: 'Conversation payload exceeds maximum allowed character size.', status: 413 };
       }
-      normalizedParts.push({ text: part.text });
+      validTexts.push(part.text);
     }
 
-    normalizedContents.push({ role, parts: normalizedParts });
+    if (validTexts.length > 0) {
+      filteredTurns.push({ role, text: validTexts.join('\n') });
+    }
+  }
+
+  // Strip any leading model greeting so Gemini multi-turn contents always starts with a user message
+  while (filteredTurns.length > 0 && filteredTurns[0].role === 'model') {
+    filteredTurns.shift();
+  }
+
+  if (filteredTurns.length === 0) {
+    return { error: 'Conversation must include at least one non-empty user message.', status: 400 };
+  }
+
+  // Merge consecutive same-role messages so roles strictly alternate (user <-> model)
+  const normalizedContents = [];
+  for (const turn of filteredTurns) {
+    const prev = normalizedContents[normalizedContents.length - 1];
+    if (prev && prev.role === turn.role) {
+      prev.parts[0].text = `${prev.parts[0].text}\n\n${turn.text}`;
+    } else {
+      normalizedContents.push({
+        role: turn.role,
+        parts: [{ text: turn.text }]
+      });
+    }
   }
 
   let systemInstructionObj;
@@ -184,8 +213,8 @@ async function openGeminiStream(model, apiKey, contents, systemInstructionObj, e
   const payload = {
     contents,
     generationConfig: {
-      temperature: 0.6,
-      maxOutputTokens: 1600
+      temperature: 0.7,
+      maxOutputTokens: 2048
     }
   };
 
@@ -247,6 +276,69 @@ async function openGeminiStream(model, apiKey, contents, systemInstructionObj, e
         : (err && err.message) || 'Network error contacting Gemini API.'
     };
   }
+}
+
+function waitMs(ms, signal) {
+  return new Promise(resolve => {
+    if (signal && signal.aborted) return resolve();
+    const timer = setTimeout(() => {
+      if (signal) signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    if (signal) signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+async function tryModelSequence(modelsToTry, apiKey, validated, signal) {
+  let activeStream = null;
+  let lastStatus = 502;
+  let lastError = 'All Gemini model attempts failed.';
+  let saw404 = false;
+  let allHit503 = modelsToTry.length > 0;
+  let clientAborted = false;
+
+  for (let i = 0; i < modelsToTry.length; i++) {
+    const model = modelsToTry[i];
+    const attempt = await openGeminiStream(
+      model,
+      apiKey,
+      validated.contents,
+      validated.systemInstructionObj,
+      signal
+    );
+
+    if (attempt.ok) {
+      activeStream = attempt;
+      allHit503 = false;
+      break;
+    }
+
+    if (attempt.aborted || (signal && signal.aborted)) {
+      clientAborted = true;
+      allHit503 = false;
+      break;
+    }
+
+    lastStatus = attempt.status || 502;
+    lastError = attempt.error || lastError;
+    if (attempt.status === 404) {
+      saw404 = true;
+    }
+    if (attempt.status !== 503) {
+      allHit503 = false;
+    }
+
+    const canRetryNext = i < modelsToTry.length - 1 && RETRYABLE_STATUSES.has(attempt.status);
+    if (!canRetryNext) {
+      break;
+    }
+  }
+
+  return { activeStream, lastStatus, lastError, saw404, allHit503, clientAborted };
 }
 
 async function discoverTopModel(apiKey, alreadyTried) {
@@ -355,49 +447,22 @@ module.exports = async function handler(req, res) {
     clientAbort.abort();
   });
 
-  // 5. Try production models with 404 ListModels discovery
+  // 5. Try production models with failover on 503/429/500/404 + ListModels discovery + 600ms 503 retry pass
   const modelsToTry = discoveredModel
     ? [discoveredModel, ...DEFAULT_MODELS.filter(m => m !== discoveredModel)]
     : [...DEFAULT_MODELS];
 
-  let activeStream = null;
-  let lastStatus = 502;
-  let lastError = 'All Gemini model attempts failed.';
-  let saw404 = false;
-
-  for (let i = 0; i < modelsToTry.length; i++) {
-    const model = modelsToTry[i];
-    const attempt = await openGeminiStream(
-      model,
-      apiKey,
-      validated.contents,
-      validated.systemInstructionObj,
-      clientAbort.signal
-    );
-
-    if (attempt.ok) {
-      activeStream = attempt;
-      break;
-    }
-
-    if (attempt.aborted || clientClosed) {
-      return res.end();
-    }
-
-    lastStatus = attempt.status || 502;
-    lastError = attempt.error || lastError;
-    if (attempt.status === 404) {
-      saw404 = true;
-    }
-
-    const canRetryNext =
-      i < modelsToTry.length - 1 && (attempt.status === 404 || attempt.status === 429);
-    if (!canRetryNext) {
-      break;
-    }
+  const firstPass = await tryModelSequence(modelsToTry, apiKey, validated, clientAbort.signal);
+  if (firstPass.clientAborted || clientClosed) {
+    return res.end();
   }
 
-  if (!activeStream && saw404 && !clientClosed) {
+  let activeStream = firstPass.activeStream;
+  let lastStatus = firstPass.lastStatus;
+  let lastError = firstPass.lastError;
+  let allHit503 = firstPass.allHit503;
+
+  if (!activeStream && firstPass.saw404 && !clientClosed) {
     const fallbackModel = await discoverTopModel(apiKey, modelsToTry);
     if (fallbackModel) {
       discoveredModel = fallbackModel;
@@ -410,10 +475,35 @@ module.exports = async function handler(req, res) {
       );
       if (retryAttempt.ok) {
         activeStream = retryAttempt;
+        allHit503 = false;
       } else {
+        if (retryAttempt.aborted || clientClosed) {
+          return res.end();
+        }
         lastStatus = retryAttempt.status || lastStatus;
         lastError = retryAttempt.error || lastError;
+        if (retryAttempt.status !== 503) {
+          allHit503 = false;
+        }
       }
+    }
+  }
+
+  // One 600ms retry pass if all attempted models hit a transient 503 capacity spike
+  if (!activeStream && allHit503 && !clientClosed) {
+    await waitMs(600, clientAbort.signal);
+    if (clientClosed) {
+      return res.end();
+    }
+    const secondPass = await tryModelSequence(modelsToTry, apiKey, validated, clientAbort.signal);
+    if (secondPass.clientAborted || clientClosed) {
+      return res.end();
+    }
+    if (secondPass.activeStream) {
+      activeStream = secondPass.activeStream;
+    } else {
+      lastStatus = secondPass.lastStatus;
+      lastError = secondPass.lastError;
     }
   }
 
