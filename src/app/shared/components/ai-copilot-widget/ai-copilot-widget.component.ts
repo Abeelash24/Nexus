@@ -98,10 +98,10 @@ import { IconComponent } from '../../icons/icon.component';
           <div *ngIf="geminiChat.messages().length === 0" class="animate-fade-in-up bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs space-y-2">
             <div class="flex items-center gap-2 text-xs font-extrabold text-slate-900">
               <app-icon name="sparkles" [size]="15" customClass="text-violet-600"></app-icon>
-              <span>Grounded in Your Live Portal Data</span>
+              <span>CareerNexus AI Copilot</span>
             </div>
             <p class="text-xs text-slate-600 leading-relaxed">
-              Ask me about your roadmap, skill gaps, mock interview questions, or active drives—or tap a quick prompt below.
+              Hi! I'm your CareerNexus AI Copilot. Ask me anything—from coding, debugging, and study concepts to your active stream roadmap, skill gaps, and mock prep.
             </p>
           </div>
 
@@ -112,7 +112,7 @@ import { IconComponent } from '../../icons/icon.component';
             [ngClass]="msg.role === 'user' ? 'items-end' : 'items-start'"
           >
             <div
-              class="max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-xs"
+              class="max-w-[88%] min-w-0 overflow-hidden rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-xs"
               [ngClass]="
                 msg.role === 'user'
                   ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white rounded-br-sm'
@@ -155,7 +155,7 @@ import { IconComponent } from '../../icons/icon.component';
             rows="1"
             [(ngModel)]="draftPrompt"
             (keydown)="onKeyDown($event)"
-            placeholder="Ask CareerNexus AI..."
+            placeholder="Ask anything — coding, study topics, or CareerNexus..."
             class="flex-1 resize-none px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 max-h-24"
           ></textarea>
           <button
@@ -311,17 +311,49 @@ export class AiCopilotWidgetComponent {
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
 
-    const lines = escaped.split(/\r?\n/);
-    const htmlLines = lines.map(line => {
-      const formatted = line
-        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-        .replace(/\*(.+?)\*/g, '<em>$1</em>');
-      if (formatted.trim().startsWith('- ')) {
-        return `<div class="flex items-start gap-1.5 pl-1"><span class="text-blue-600 font-bold">•</span><span>${formatted.trim().slice(2)}</span></div>`;
-      }
-      return formatted ? `<div>${formatted}</div>` : '<div class="h-1"></div>';
-    });
+    // Split on fenced code blocks ```lang\n...\n```
+    const segments = escaped.split(/```([a-zA-Z0-9_-]*)\r?\n([\s\S]*?)```/g);
+    const parts: string[] = [];
 
-    return htmlLines.join('');
+    for (let i = 0; i < segments.length; i += 3) {
+      const prose = segments[i] || '';
+      if (prose) {
+        parts.push(this.formatProseBlock(prose));
+      }
+      if (i + 2 < segments.length) {
+        const lang = (segments[i + 1] || '').trim();
+        const code = (segments[i + 2] || '').replace(/\n$/, '');
+        const langBadge = lang
+          ? `<div class="text-[9.5px] uppercase tracking-wider text-slate-400 font-semibold mb-1">${lang}</div>`
+          : '';
+        parts.push(
+          `<pre class="bg-slate-900 text-slate-100 rounded-xl p-2.5 text-[11px] font-mono overflow-x-auto my-1.5 max-w-full">${langBadge}<code>${code}</code></pre>`
+        );
+      }
+    }
+
+    return parts.join('');
+  }
+
+  private formatProseBlock(prose: string): string {
+    const lines = prose.split(/\r?\n/);
+    return lines
+      .map(line => {
+        const formatted = line
+          .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-slate-100 text-slate-900 font-mono text-[11px]">$1</code>')
+          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+        const trimmed = formatted.trim();
+        if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+          return `<div class="flex items-start gap-1.5 pl-1"><span class="text-blue-600 font-bold shrink-0">•</span><span>${trimmed.slice(2)}</span></div>`;
+        }
+        const numMatch = trimmed.match(/^(\d+\.)\s+(.*)$/);
+        if (numMatch) {
+          return `<div class="flex items-start gap-1.5 pl-1"><span class="text-blue-600 font-bold shrink-0">${numMatch[1]}</span><span>${numMatch[2]}</span></div>`;
+        }
+        return formatted ? `<div>${formatted}</div>` : '<div class="h-1"></div>';
+      })
+      .join('');
   }
 }

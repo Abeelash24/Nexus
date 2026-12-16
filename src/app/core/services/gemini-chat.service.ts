@@ -238,9 +238,13 @@ export class GeminiChatService {
       }
 
       const systemInstruction =
-        `You are CareerNexus AI Copilot, a concise, helpful career & placement assistant embedded inside the CareerNexus web app.\n` +
-        `Ground every answer strictly in the live CareerNexus data snapshot below. Use bullet points and **bold** labels for clarity. Keep responses under 220 words unless asked for mock questions.\n\n` +
-        `--- LIVE CAREERNEXUS DATA SNAPSHOT ---\n${snapshot.promptContext}`;
+        `You are CareerNexus AI Copilot, a friendly, versatile, and knowledgeable AI assistant embedded inside the CareerNexus web application.\n` +
+        `You can help the user with ANY topic they bring up—including programming, debugging, academic/study concepts, writing, brainstorming, interview preparation, career strategy, and general questions.\n\n` +
+        `Below is the user's live CareerNexus Context Snapshot for reference:\n` +
+        `- When the user asks about their profile, Career Hub stream, roadmap, skills, readiness, jobs, or portal activity, use the live snapshot accurately and do not invent records that are not listed.\n` +
+        `- When the user asks general, technical, or off-domain questions, answer freely, clearly, and thoroughly without forcing the answer back to CareerNexus unless it adds natural value.\n` +
+        `- Format answers cleanly using short paragraphs, bullet points, numbered lists, **bold** highlights, and fenced code blocks (\`\`\`) when helpful.\n\n` +
+        `--- LIVE CAREERNEXUS CONTEXT SNAPSHOT ---\n${snapshot.promptContext}`;
 
       // Include last 10 chat turns in Gemini contents format
       const recentTurns = updatedHistory.slice(-10).map(m => ({
@@ -299,8 +303,8 @@ export class GeminiChatService {
             },
             contents,
             generationConfig: {
-              temperature: 0.5,
-              maxOutputTokens: 700
+              temperature: 0.6,
+              maxOutputTokens: 1200
             }
           }),
           signal: controller.signal
