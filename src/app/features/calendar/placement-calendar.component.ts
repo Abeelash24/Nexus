@@ -193,7 +193,7 @@ export class PlacementCalendarComponent {
     description: '',
     eventType: 'Assessment' as PlacementEventType,
     companyName: '',
-    locationOrUrl: 'Online / CareerNexus',
+    locationOrUrl: 'Online / AXIOM',
     isMandatory: true,
     forRole: 'student' as const
   };

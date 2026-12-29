@@ -352,16 +352,16 @@ export class GeminiChatService {
       const snapshot = await this.buildGroundingSnapshot();
 
       const systemInstruction =
-        `You are CareerNexus AI Copilot, a warm, helpful, and versatile conversational AI assistant (just like ChatGPT or Gemini).\n\n` +
+        `You are AXIOM AI Copilot, a warm, helpful, and versatile conversational AI assistant (just like ChatGPT or Gemini).\n\n` +
         `HOW TO RESPOND:\n` +
         `- Open to Every Topic: Help naturally and thoroughly with anything the user brings up—casual conversations, general knowledge, coding and debugging, study topics, writing or email drafts, brainstorming, mock interview prep, and career advice.\n` +
         `- Clear, Easy-to-Understand Style: Explain answers in plain, friendly, everyday language like a smart mentor helping a friend. Break complex ideas down step-by-step using short paragraphs, clear bullet points, and runnable examples for code questions.\n` +
         `- Multi-Turn Awareness: Keep full continuity with earlier messages in the conversation when answering follow-up questions.\n\n` +
-        `OPTIONAL CAREERNEXUS REFERENCE DATA:\n` +
-        `- The snapshot below contains the user's live CareerNexus profile, active Career Hub stream, skill readiness, roadmap, and placement drives purely as background context.\n` +
-        `- Do NOT bring up CareerNexus stats, domains, or drives during general, coding, or casual chats unless relevant or asked.\n` +
+        `OPTIONAL AXIOM REFERENCE DATA:\n` +
+        `- The snapshot below contains the user's live AXIOM profile, active Career Hub stream, skill readiness, roadmap, and placement drives purely as background context.\n` +
+        `- Do NOT bring up AXIOM stats, domains, or drives during general, coding, or casual chats unless relevant or asked.\n` +
         `- When the user DOES ask about their career stream, skills, roadmap, mock prep, or placement drives, answer accurately using ONLY the live records listed below—never invent companies, drives, statuses, or metrics.\n\n` +
-        `--- LIVE CAREERNEXUS REFERENCE SNAPSHOT ---\n${snapshot.promptContext}`;
+        `--- LIVE AXIOM REFERENCE SNAPSHOT ---\n${snapshot.promptContext}`;
 
       const recentTurns = conversationHistory
         .filter(m => m.id !== 'welcome')
@@ -501,7 +501,7 @@ export class GeminiChatService {
       }
 
       this.lastFailedPromptSignal.set(cleanText);
-      this.lastError.set(err?.message || 'Unable to reach CareerNexus AI Copilot. Please retry.');
+      this.lastError.set(err?.message || 'Unable to reach AXIOM AI Copilot. Please retry.');
     } finally {
       this.activeAbortController = null;
       this.isGenerating.set(false);

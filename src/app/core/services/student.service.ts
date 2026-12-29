@@ -408,7 +408,7 @@ export class StudentService {
       avatarUrl: uploadedUrl
     });
 
-    this.toast.success('Avatar Updated', 'Your profile picture has been updated across CareerNexus.');
+    this.toast.success('Avatar Updated', 'Your profile picture has been updated across AXIOM.');
     return uploadedUrl;
   }
 

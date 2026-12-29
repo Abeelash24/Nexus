@@ -43,17 +43,17 @@ export interface SmartNavItem {
         </button>
 
         <!-- Brand Logo Lockup -->
-        <a routerLink="/" class="flex items-center gap-2 text-slate-800 hover:text-blue-600 transition-colors group shrink-0" title="CareerNexus Home">
+        <a routerLink="/" class="flex items-center gap-2 text-slate-800 hover:text-blue-600 transition-colors group shrink-0" title="AXIOM Home">
           <div class="w-8 h-8 flex items-center justify-center shrink-0">
             <img
-              src="assets/images/logo.png"
-              alt="CareerNexus Logo"
+              src="assets/images/axiom-3d-mark.png"
+              alt="AXIOM Logo"
               class="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105"
             />
           </div>
           <div class="hidden sm:block">
-            <span class="text-sm font-extrabold tracking-tight text-slate-900 block leading-tight">Career<span class="text-blue-600">Nexus</span></span>
-            <span class="text-[8.5px] font-semibold text-slate-400 tracking-wider uppercase block leading-none">Placement Portal</span>
+            <span class="text-sm font-extrabold tracking-[0.14em] text-slate-900 block leading-tight">AXIOM</span>
+            <span class="hidden sm:block text-[8.5px] font-semibold text-slate-400 tracking-wider uppercase leading-none whitespace-nowrap">Potential Meets Purpose.</span>
           </div>
         </a>
 

@@ -697,7 +697,7 @@ export class CommandCenterService {
     await this.taskService.addTask({
       studentId: student.id,
       companyId: 'comp-careernexus',
-      companyName: 'CareerNexus TPO',
+      companyName: 'AXIOM TPO',
       jobId: 'tpo-intervention',
       jobTitle: 'Campus Placement Readiness Track',
       title: taskTitle,

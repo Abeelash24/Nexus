@@ -919,7 +919,7 @@ export class AdminStudentsComponent {
     const sampleData = [
       {
         'Full Name': 'Aarav Sharma',
-        'Email': 'aarav.sharma@careernexus.edu',
+        'Email': 'aarav.sharma@axiom.edu',
         'Roll Number': '23CS101',
         'Department': 'Computer Science & Engineering',
         'CGPA': 8.75,
@@ -929,7 +929,7 @@ export class AdminStudentsComponent {
       },
       {
         'Full Name': 'Diya Patel',
-        'Email': 'diya.patel@careernexus.edu',
+        'Email': 'diya.patel@axiom.edu',
         'Roll Number': '23EC204',
         'Department': 'Electronics & Communication',
         'CGPA': 9.12,
@@ -939,7 +939,7 @@ export class AdminStudentsComponent {
       },
       {
         'Full Name': 'Rohan Verma',
-        'Email': 'rohan.verma@careernexus.edu',
+        'Email': 'rohan.verma@axiom.edu',
         'Roll Number': '23IT305',
         'Department': 'Information Technology',
         'CGPA': 7.85,
@@ -949,7 +949,7 @@ export class AdminStudentsComponent {
       },
       {
         'Full Name': 'Ananya Iyer',
-        'Email': 'ananya.iyer@careernexus.edu',
+        'Email': 'ananya.iyer@axiom.edu',
         'Roll Number': '23ME402',
         'Department': 'Mechanical Engineering',
         'CGPA': 8.20,
@@ -962,7 +962,7 @@ export class AdminStudentsComponent {
     const worksheet = XLSX.utils.json_to_sheet(sampleData);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Students');
-    XLSX.writeFile(workbook, 'CareerNexus_Student_Bulk_Import_Template.csv');
+    XLSX.writeFile(workbook, 'AXIOM_Student_Bulk_Import_Template.csv');
   }
 
   exportStudentsToCsv() {
@@ -988,7 +988,7 @@ export class AdminStudentsComponent {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `CareerNexus_Student_Roster_2026_${new Date().toISOString().substring(0, 10)}.csv`);
+    link.setAttribute('download', `AXIOM_Student_Roster_2026_${new Date().toISOString().substring(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

@@ -539,7 +539,7 @@ export class ChatComponent implements OnDestroy {
     if (file) {
       this.chatService.sendMessage('Attached file for review:', {
         name: file.name,
-        url: 'https://careernexus.edu/attachments/' + encodeURIComponent(file.name),
+        url: 'https://axiom.edu/attachments/' + encodeURIComponent(file.name),
         size: `${(file.size / 1024).toFixed(0)} KB`
       });
       setTimeout(() => this.scrollToBottom(), 50);

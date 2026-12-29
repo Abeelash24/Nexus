@@ -25,16 +25,16 @@ import { IconComponent } from '../../../shared/icons/icon.component';
           <!-- Brand Header -->
           <div class="relative z-10 space-y-6">
             <div class="flex items-center gap-3.5">
-              <div class="w-14 h-14 rounded-2xl bg-white/10 p-1 backdrop-blur-md border border-white/20 shadow-sm flex items-center justify-center shrink-0">
+              <div class="w-14 h-14 rounded-2xl bg-slate-900/80 p-1.5 backdrop-blur-md border border-cyan-400/25 shadow-sm flex items-center justify-center shrink-0">
                 <img
-                  src="assets/images/logo.png"
-                  alt="CareerNexus Logo"
-                  class="w-full h-full object-contain filter drop-shadow-xs"
+                  src="assets/images/axiom-3d-mark.png"
+                  alt="AXIOM Logo"
+                  class="w-full h-full object-contain filter drop-shadow-[0_4px_12px_rgba(6,182,212,0.35)]"
                 />
               </div>
               <div>
-                <span class="text-xl sm:text-2xl font-black tracking-tight text-white block">Career<span class="text-blue-400">Nexus</span></span>
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Connect • Prepare • Placed</span>
+                <span class="text-xl sm:text-2xl font-black tracking-[0.14em] text-white block">AXIOM</span>
+                <span class="text-[10px] font-bold text-cyan-300/90 uppercase tracking-wider block">Potential Meets Purpose.</span>
               </div>
             </div>
 
@@ -77,7 +77,7 @@ import { IconComponent } from '../../../shared/icons/icon.component';
 
           <!-- Footer highlight -->
           <div class="hidden sm:flex relative z-10 pt-4 border-t border-white/10 items-center justify-between text-[11px] text-slate-400">
-            <span>CareerNexus Ecosystem</span>
+            <span>AXIOM Ecosystem</span>
             <span class="text-blue-400 font-semibold flex items-center gap-1">
               <app-icon name="shield-check" [size]="14"></app-icon>
               Institutional Verification
@@ -90,7 +90,7 @@ import { IconComponent } from '../../../shared/icons/icon.component';
           <div>
             <div class="mb-5">
               <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Create your account</h2>
-              <p class="text-xs sm:text-sm text-slate-500 mt-1">Get started with CareerNexus in less than two minutes.</p>
+              <p class="text-xs sm:text-sm text-slate-500 mt-1">Get started with AXIOM in less than two minutes.</p>
             </div>
 
             <!-- Supabase / Registration Error Alert -->

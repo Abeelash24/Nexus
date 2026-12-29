@@ -725,7 +725,7 @@ export class PlacementDriveService {
       ctcPackage: offerInput.ctcPackage || '₹18 LPA',
       baseSalary: offerInput.baseSalary,
       joiningDate: offerInput.joiningDate,
-      offerLetterUrl: offerInput.offerLetterUrl || 'https://careernexus.edu/docs/sample-offer.pdf',
+      offerLetterUrl: offerInput.offerLetterUrl || 'https://axiom.edu/docs/sample-offer.pdf',
       status: 'Offered',
       acceptanceDeadline: offerInput.acceptanceDeadline || new Date(Date.now() + 14 * 86400000).toISOString(),
       createdAt: new Date().toISOString(),

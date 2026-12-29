@@ -1190,7 +1190,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
             Source: <strong class="text-slate-800">{{ previewingFile()?.provider }}</strong> • {{ previewingFile()?.fileName }}
           </span>
           <span class="text-[11px] text-slate-500">
-            Viewing via CareerNexus PDF Engine
+            Viewing via AXIOM PDF Engine
           </span>
         </div>
       </div>

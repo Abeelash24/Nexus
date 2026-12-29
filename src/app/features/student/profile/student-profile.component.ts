@@ -2123,7 +2123,7 @@ export class StudentProfileComponent implements OnInit {
       s.resumeUrl ||
         'data:text/plain;charset=utf-8,' +
           encodeURIComponent(
-            `CareerNexus Verified ATS Resume\nName: ${s.fullName}\nRoll: ${s.rollNumber}\nDepartment: ${s.department}\nCGPA: ${s.cgpa}\nSkills: ${s.skills.join(', ')}`
+            `AXIOM Verified ATS Resume\nName: ${s.fullName}\nRoll: ${s.rollNumber}\nDepartment: ${s.department}\nCGPA: ${s.cgpa}\nSkills: ${s.skills.join(', ')}`
           )
     );
     element.setAttribute('download', s.resumeFileName || `${s.rollNumber}_Resume.pdf`);

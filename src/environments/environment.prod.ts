@@ -3,8 +3,8 @@ export const environment = {
   supabaseUrl: 'https://plhehakcdqvibojagund.supabase.co',
   supabaseKey: 'sb_publishable_C_Ssp-AbvH_2JmRDPhbP4A_WJNDxXNQ',
   googleDriveEnabled: true,
-  appName: 'CareerNexus',
-  appTagline: 'Connect. Prepare. Get Placed.',
+  appName: 'AXIOM',
+  appTagline: 'Potential Meets Purpose.',
   webrtc: {
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },

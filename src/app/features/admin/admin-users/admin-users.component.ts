@@ -1320,7 +1320,7 @@ type AdminTab = 'users' | 'students' | 'alumni' | 'import' | 'departments' | 'ba
                 <div class="text-[10px] uppercase font-bold text-slate-400">Contact & Support</div>
                 <div class="font-bold text-slate-900 mt-1 flex items-center gap-1.5">
                   <app-icon name="mail" [size]="14" class="text-indigo-600"></app-icon>
-                  <span>{{ dept.contactEmail || 'dept@careernexus.edu' }}</span>
+                  <span>{{ dept.contactEmail || 'dept@axiom.edu' }}</span>
                 </div>
                 <div class="text-slate-500 mt-0.5 text-[11px]">{{ dept.contactPhone || '+91 44 2235 7000' }}</div>
               </div>
@@ -2160,7 +2160,7 @@ type AdminTab = 'users' | 'students' | 'alumni' | 'import' | 'departments' | 'ba
               </div>
               <div>
                 <label class="block font-semibold text-slate-700">Email Address *</label>
-                <input type="email" [(ngModel)]="studentForm.email" name="email" required class="w-full px-3 py-2 mt-1 rounded-xl border border-slate-200" placeholder="aryan.dixit@careernexus.edu" />
+                <input type="email" [(ngModel)]="studentForm.email" name="email" required class="w-full px-3 py-2 mt-1 rounded-xl border border-slate-200" placeholder="aryan.dixit@axiom.edu" />
               </div>
             </div>
 
@@ -2634,7 +2634,7 @@ type AdminTab = 'users' | 'students' | 'alumni' | 'import' | 'departments' | 'ba
             </div>
             <div>
               <label class="block font-semibold text-slate-700">Contact Email</label>
-              <input type="email" [(ngModel)]="deptForm.contactEmail" name="dEmail" placeholder="hod.cyber@careernexus.edu" class="w-full px-3 py-2 mt-1 rounded-xl border border-slate-200" />
+              <input type="email" [(ngModel)]="deptForm.contactEmail" name="dEmail" placeholder="hod.cyber@axiom.edu" class="w-full px-3 py-2 mt-1 rounded-xl border border-slate-200" />
             </div>
             <div class="pt-4 flex justify-end gap-2 border-t border-slate-100">
               <button type="button" (click)="showAddDepartmentModal = false" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
@@ -3343,7 +3343,7 @@ type AdminTab = 'users' | 'students' | 'alumni' | 'import' | 'departments' | 'ba
                   [(ngModel)]="createUserForm.email"
                   name="cuEmail"
                   required
-                  placeholder="aditi.sharma@careernexus.com"
+                  placeholder="aditi.sharma@axiom.com"
                   class="w-full px-3.5 py-2.5 mt-1 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                 />
               </div>
@@ -3859,13 +3859,14 @@ export class AdminUsersComponent implements OnInit {
 
   copyAllCredentials() {
     if (!this.generatedCredentials) return;
-    const text = `CareerNexus Account Credentials:
+    const loginOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+    const text = `AXIOM Account Credentials:
 Name: ${this.generatedCredentials.fullName}
 Role: ${this.generatedCredentials.role.toUpperCase()}
 Login Identifier: ${this.generatedCredentials.loginIdentifier}
 Email: ${this.generatedCredentials.email}
 Temporary Password: ${this.generatedCredentials.temporaryPassword}
-Login Portal: https://careernexus.com/login`;
+Login Portal: ${loginOrigin}/login`;
 
     navigator.clipboard.writeText(text).then(() => {
       this.toast.success('Copied', 'All user credentials copied to clipboard.');

@@ -393,7 +393,7 @@ export class CsvImportService {
   // Generates downloadable CSV template
   generateSampleCsv(type: 'student' | 'alumni'): string {
     if (type === 'student') {
-      return `fullName,email,rollNumber,department,course,batch,graduationYear,cgpa,phone,skills,preferredDomain,placementStatus\n"Aarav Gupta","aarav.gupta@careernexus.edu","23CS201","Computer Science & Engineering","B.Tech","Batch 2023-2027",2027,8.75,"+91 98765 11221","Java, C++, DSA, SQL","Software Development","In Progress"\n"Diya Roy","diya.roy@careernexus.edu","23IT202","Information Technology","B.Tech","Batch 2023-2027",2027,9.12,"+91 98765 11222","React, TypeScript, Node.js","Full Stack","Not Placed"`;
+      return `fullName,email,rollNumber,department,course,batch,graduationYear,cgpa,phone,skills,preferredDomain,placementStatus\n"Aarav Gupta","aarav.gupta@axiom.edu","23CS201","Computer Science & Engineering","B.Tech","Batch 2023-2027",2027,8.75,"+91 98765 11221","Java, C++, DSA, SQL","Software Development","In Progress"\n"Diya Roy","diya.roy@axiom.edu","23IT202","Information Technology","B.Tech","Batch 2023-2027",2027,9.12,"+91 98765 11222","React, TypeScript, Node.js","Full Stack","Not Placed"`;
     } else {
       return `fullName,email,alumniId,graduationYear,department,company,designation,experienceYears,skills,phone,linkedin,contactPreference\n"Karan Mehra","karan.mehra@microsoft.com","ALUM-2022-045",2022,"Computer Science & Engineering","Microsoft","Senior Cloud Engineer",3.5,"Azure, C#, Kubernetes","+91 98111 22334","https://linkedin.com/in/karanmehra","Email & Chat"\n"Sneha Reddy","sneha.reddy@amazon.com","",2023,"Information Technology","Amazon","SDE 2",2.0,"AWS, Java, DynamoDB","+91 98111 22335","https://linkedin.com/in/snehareddy","Chat Only"`;
     }

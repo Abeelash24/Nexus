@@ -62,7 +62,7 @@ export class AuditLogService {
       id: `log-${Date.now()}`,
       adminId: admin?.id || 'u-admin-01',
       adminName: admin?.fullName || 'Placement Administrator',
-      adminEmail: admin?.email || 'admin@careernexus.edu',
+      adminEmail: admin?.email || 'admin@axiom.edu',
       action,
       entityType,
       entityId,

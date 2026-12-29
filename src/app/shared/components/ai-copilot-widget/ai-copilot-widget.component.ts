@@ -32,7 +32,7 @@ interface MessageBlock {
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse shrink-0"></span>
-              <h3 class="text-sm font-extrabold tracking-tight truncate">CareerNexus AI Copilot</h3>
+              <h3 class="text-sm font-extrabold tracking-tight truncate">AXIOM AI Copilot</h3>
             </div>
             <div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10px] font-semibold text-white/95 max-w-full truncate">
               {{ contextPill() }}
@@ -71,10 +71,10 @@ interface MessageBlock {
           >
             <div class="flex items-center gap-2 text-xs font-extrabold text-slate-900">
               <app-icon name="sparkles" [size]="15" customClass="text-violet-600"></app-icon>
-              <span>CareerNexus AI Copilot</span>
+              <span>AXIOM AI Copilot</span>
             </div>
             <p class="text-xs text-slate-600 leading-relaxed">
-              Hi! I'm your CareerNexus AI Copilot. Ask me anything—whether you want help with coding, study topics, writing, everyday questions, or your CareerNexus roadmap and drives.
+              Hi! I'm your AXIOM AI Copilot. Ask me anything—whether you want help with coding, study topics, writing, everyday questions, or your AXIOM roadmap and drives.
             </p>
           </div>
 
@@ -187,7 +187,7 @@ interface MessageBlock {
             [(ngModel)]="draftPrompt"
             (keydown)="onKeyDown($event)"
             [disabled]="geminiChat.isGenerating()"
-            placeholder="Ask anything — coding, study topics, or CareerNexus..."
+            placeholder="Ask anything — coding, study topics, or AXIOM..."
             class="flex-1 resize-none px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 max-h-24 disabled:opacity-60"
           ></textarea>
 

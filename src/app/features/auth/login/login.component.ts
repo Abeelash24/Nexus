@@ -24,29 +24,29 @@ import { IconComponent } from '../../../shared/icons/icon.component';
           <!-- Brand Header -->
           <div class="relative z-10 space-y-6">
             <div class="flex items-center gap-3.5">
-              <div class="w-14 h-14 rounded-2xl bg-white/10 p-1 backdrop-blur-md border border-white/20 shadow-sm flex items-center justify-center shrink-0">
+              <div class="w-14 h-14 rounded-2xl bg-slate-900/80 p-1.5 backdrop-blur-md border border-cyan-400/25 shadow-sm flex items-center justify-center shrink-0">
                 <img
-                  src="assets/images/logo.png"
-                  alt="CareerNexus Logo"
-                  class="w-full h-full object-contain filter drop-shadow-xs"
+                  src="assets/images/axiom-3d-mark.png"
+                  alt="AXIOM Logo"
+                  class="w-full h-full object-contain filter drop-shadow-[0_4px_12px_rgba(6,182,212,0.35)]"
                 />
               </div>
               <div>
-                <span class="text-xl sm:text-2xl font-black tracking-tight text-white block">Career<span class="text-blue-400">Nexus</span></span>
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Connect • Prepare • Placed</span>
+                <span class="text-xl sm:text-2xl font-black tracking-[0.14em] text-white block">AXIOM</span>
+                <span class="text-[10px] font-bold text-cyan-300/90 uppercase tracking-wider block">Potential Meets Purpose.</span>
               </div>
             </div>
 
             <div class="space-y-2 pt-4">
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-400/30">
                 <span class="w-1.5 h-1.5 rounded-full bg-blue-400 animate-ping"></span>
-                Enterprise Placement Network
+                AXIOM Talent Ecosystem
               </span>
               <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white leading-snug">
                 Accelerate campus hiring with intelligence.
               </h1>
               <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
-                A unified career management system connecting students, recruiters, alumni mentors, and placement officers.
+                An integrated career development and talent management ecosystem.
               </p>
             </div>
           </div>

@@ -449,7 +449,7 @@ export class AlumniService implements OnDestroy {
         ...(row.linkedin_url ? [{ type: 'linkedin' as const, label: 'LinkedIn', url: row.linkedin_url, isVisible: true }] : []),
         ...(row.website_url ? [{ type: 'website' as const, label: 'Website', url: row.website_url, isVisible: true }] : [])
       ],
-      contactPreference: row.contact_preference || 'CareerNexus Chat & Video',
+      contactPreference: row.contact_preference || 'AXIOM Chat & Video',
       availableForMentoring: row.available_for_mentoring ?? true,
       menteesCount: row.mentees_count || 0,
       rating: Number(row.rating) || 5.0,

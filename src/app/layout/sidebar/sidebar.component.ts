@@ -38,13 +38,13 @@ import { UserRole } from '../../core/models/user.model';
           (click)="onNavClick()"
           class="flex items-center gap-3 w-fit group transition-all"
           [ngClass]="{ 'justify-center': !isExpanded() }"
-          title="CareerNexus Home"
-          aria-label="CareerNexus Home"
+          title="AXIOM Home"
+          aria-label="AXIOM Home"
         >
           <div class="w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center shrink-0">
             <img
-              src="assets/images/logo.png"
-              alt="CareerNexus Logo"
+              src="assets/images/axiom-3d-mark.png"
+              alt="AXIOM Logo"
               class="w-full h-full object-contain filter drop-shadow-xs transition-transform duration-200 group-hover:scale-105"
             />
           </div>
@@ -52,8 +52,8 @@ import { UserRole } from '../../core/models/user.model';
             class="nav-label transition-all"
             [ngClass]="isExpanded() ? 'nav-label-expanded' : 'nav-label-collapsed'"
           >
-            <span class="text-base font-extrabold tracking-tight text-slate-900 block leading-tight">Career<span class="text-blue-600">Nexus</span></span>
-            <span class="text-[9.5px] font-semibold text-slate-400 tracking-wider uppercase block truncate">Connect • Prepare • Placed</span>
+            <span class="text-base font-extrabold tracking-[0.14em] text-slate-900 block leading-tight">AXIOM</span>
+            <span class="text-[9.5px] font-semibold text-slate-400 tracking-wider uppercase block truncate">Potential Meets Purpose.</span>
           </div>
         </a>
 

@@ -925,7 +925,7 @@ export type AnalyticsDrawerType = 'placement-rate' | 'average-ctc' | 'pipeline-f
           <!-- Drawer Footer -->
           <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
             <span class="text-xs text-slate-500 font-medium">
-              CareerNexus Institutional Analytics Engine
+              AXIOM Institutional Analytics Engine
             </span>
             <div class="flex items-center gap-2.5">
               <a
@@ -1347,7 +1347,7 @@ export class AdminDashboardComponent {
     const link = document.createElement('a');
     const cleanName = (targetBranch === 'All' ? 'All_Departments' : targetBranch).replace(/[^a-zA-Z0-9_-]/g, '_');
     link.setAttribute('href', url);
-    link.setAttribute('download', `CareerNexus_${cleanName}_Placement_Roster.csv`);
+    link.setAttribute('download', `AXIOM_${cleanName}_Placement_Roster.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

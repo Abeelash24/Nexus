@@ -588,7 +588,7 @@ export class AuthService {
           } catch (syncErr) {
             console.warn('Non-blocking profile sync warning after signUp:', syncErr);
           }
-          this.toast.success('Account Created', `Welcome to CareerNexus, ${data.fullName}!`);
+          this.toast.success('Account Created', `Welcome to AXIOM, ${data.fullName}!`);
           this.redirectByRole(safeRole);
           return true;
         }

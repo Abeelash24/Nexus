@@ -208,7 +208,7 @@ export class CallService implements OnDestroy {
     const session: CallSession = {
       id: `call-${Date.now()}`,
       callerId: currentUser.id,
-      callerName: currentUser.fullName || 'CareerNexus Candidate',
+      callerName: currentUser.fullName || 'AXIOM Candidate',
       callerAvatar: currentUser.avatarUrl,
       callerRole: currentUser.role || 'student',
       receiverId: participant.id,
