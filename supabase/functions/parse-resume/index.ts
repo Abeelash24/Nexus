@@ -50,7 +50,7 @@ const TECH_SKILLS_DICTIONARY = [
   "System Design", "Agile", "Scrum", "Jira", "Jest", "Cypress", "Playwright", "Kafka", "RabbitMQ", "Figma"
 ];
 
-const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
+const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"];
 
 function encodeBase64(bytes: Uint8Array): string {
   const chunkSize = 0x8000;
@@ -279,7 +279,7 @@ Return ONLY pure JSON with no markdown fences and NEVER invent facts that are ab
       const base64Pdf = isPdf ? encodeBase64(uint8Array) : "";
       for (const model of GEMINI_MODELS) {
         try {
-          const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`;
+          const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
           const parts: any[] = [];
           if (isPdf && base64Pdf) {
             parts.push({
@@ -297,21 +297,30 @@ Return ONLY pure JSON with no markdown fences and NEVER invent facts that are ab
 
           const gRes = await fetch(geminiUrl, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": geminiApiKey,
+            },
             body: JSON.stringify({
               contents: [{ parts }],
               generationConfig: {
                 response_mime_type: "application/json",
                 temperature: 0.1,
+                maxOutputTokens: 8192,
               },
             }),
           });
 
           if (gRes.ok) {
             const gData = await gRes.json();
-            const rawText = gData.candidates?.[0]?.content?.parts?.[0]?.text;
+            const rawParts = gData.candidates?.[0]?.content?.parts || [];
+            const rawText = rawParts
+              .filter((p: any) => p && p.thought !== true && typeof p.text === "string")
+              .map((p: any) => p.text)
+              .join("")
+              .trim();
             if (rawText) {
-              const cleanJson = rawText.replace(/```json/g, "").replace(/```/g, "").trim();
+              const cleanJson = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
               parsedResult = JSON.parse(cleanJson);
               break;
             }

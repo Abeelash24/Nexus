@@ -102,8 +102,14 @@ import { IconComponent } from '../../../shared/icons/icon.component';
                   {{ embedded ? 'Smart Resume Analyzer & Profile Sync' : 'Stored Resume & ATS Diagnostics' }}
                 </h2>
                 <span
-                  *ngIf="hasResume()"
+                  *ngIf="hasResume() && activeReport().parseStatus === 'parsed'"
                   class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                >
+                  Extracted &amp; Ready{{ extractedSummaryCounts() ? ' · ' + extractedSummaryCounts() : '' }}
+                </span>
+                <span
+                  *ngIf="hasResume() && activeReport().parseStatus !== 'parsed'"
+                  class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-50 text-cyan-800 border border-cyan-200"
                 >
                   Active Document
                 </span>
@@ -142,15 +148,26 @@ import { IconComponent } from '../../../shared/icons/icon.component';
         <!-- Inline Error Banner -->
         <div
           *ngIf="inlineError()"
-          class="mt-4 rounded-xl bg-rose-50 border border-rose-200 p-3.5 flex items-start justify-between gap-3 text-xs text-rose-800"
+          class="mt-4 rounded-xl bg-rose-50 border border-rose-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-800"
         >
           <div class="flex items-start gap-2.5">
             <app-icon name="alert-circle" [size]="16" class="text-rose-600 shrink-0 mt-0.5"></app-icon>
             <span>{{ inlineError() }}</span>
           </div>
-          <button type="button" (click)="inlineError.set(null)" class="text-rose-500 hover:text-rose-700 font-bold">
-            Dismiss
-          </button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              *ngIf="hasResume()"
+              type="button"
+              (click)="reanalyzeResume()"
+              [disabled]="isAnalyzing()"
+              class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold disabled:opacity-60"
+            >
+              Retry Analysis
+            </button>
+            <button type="button" (click)="inlineError.set(null)" class="text-rose-600 hover:text-rose-800 font-bold">
+              Dismiss
+            </button>
+          </div>
         </div>
 
         <!-- Post-Upload Pending Profile Sync Callout -->
@@ -192,16 +209,16 @@ import { IconComponent } from '../../../shared/icons/icon.component';
         <!-- Parse Warning / Retry Bar -->
         <div
           *ngIf="hasResume() && (activeReport().parseStatus === 'failed' || activeReport().parseStatus === 'partial')"
-          class="mt-4 rounded-xl bg-amber-50 border border-amber-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-900"
+          class="mt-4 rounded-xl bg-rose-50 border border-rose-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-900"
         >
           <div class="flex items-start gap-2.5">
-            <app-icon name="alert-triangle" [size]="16" class="text-amber-600 shrink-0 mt-0.5"></app-icon>
+            <app-icon name="alert-triangle" [size]="16" class="text-rose-600 shrink-0 mt-0.5"></app-icon>
             <div>
               <p class="font-bold">
-                {{ activeReport().parseStatus === 'failed' ? 'Automatic Parsing Limited' : 'Partial On-Device Extraction Used' }}
+                {{ activeReport().parseStatus === 'failed' ? 'Resume Extraction Failed' : 'Partial Extraction Used' }}
               </p>
-              <p class="text-amber-800/90 mt-0.5">
-                {{ activeReport().parseError || 'Your file is stored safely, and you can retry server analysis or edit profile sync fields manually.' }}
+              <p class="text-rose-800/90 mt-0.5">
+                {{ activeReport().parseError || 'Your PDF is saved safely, but AI extraction could not complete. Click Retry Analysis.' }}
               </p>
             </div>
           </div>
@@ -209,9 +226,9 @@ import { IconComponent } from '../../../shared/icons/icon.component';
             type="button"
             (click)="reanalyzeResume()"
             [disabled]="isAnalyzing()"
-            class="px-3.5 py-2 rounded-xl bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 font-bold text-xs shrink-0 disabled:opacity-60"
+            class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shrink-0 disabled:opacity-60"
           >
-            {{ isAnalyzing() ? 'Re-analyzing...' : 'Re-analyze Resume' }}
+            {{ isAnalyzing() ? 'Retrying...' : 'Retry Analysis' }}
           </button>
         </div>
 
@@ -223,12 +240,12 @@ import { IconComponent } from '../../../shared/icons/icon.component';
           <div class="w-10 h-10 border-[3px] border-blue-600 border-t-transparent rounded-full animate-spin shrink-0"></div>
           <div class="text-center sm:text-left">
             <p class="text-sm font-bold text-slate-900">
-              {{ isUploading() ? 'Uploading resume securely...' : 'Analyzing resume against placement benchmarks...' }}
+              {{ isUploading() ? 'Uploading resume securely...' : 'Reading PDF with AXIOM AI...' }}
             </p>
             <p class="text-xs text-slate-600 mt-1">
               {{ isUploading()
-                ? 'Validating format, uploading to encrypted storage, and updating your record safely.'
-                : 'Extracting skills, projects, credentials, and calculating keyword alignment.' }}
+                ? 'Validating format, uploading to private cloud storage, and updating your record safely.'
+                : 'Extracting education, skills, projects, experience, and calculating live ATS readiness.' }}
             </p>
           </div>
         </div>
@@ -340,7 +357,7 @@ import { IconComponent } from '../../../shared/icons/icon.component';
                 title="Re-analyze stored resume against target role"
               >
                 <app-icon name="activity" [size]="14"></app-icon>
-                Re-analyze
+                Retry Analysis
               </button>
 
               <button
@@ -405,6 +422,88 @@ import { IconComponent } from '../../../shared/icons/icon.component';
                   class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all duration-700 ease-out"
                   [style.width.%]="activeReport().scores.structureAndContactScore"
                 ></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Extracted Details Snapshot Card Grid -->
+          <div
+            *ngIf="activeReport().parsedData && extractedSummaryCounts()"
+            class="rounded-xl border border-cyan-200/80 bg-gradient-to-br from-cyan-50/40 via-white to-violet-50/30 p-4 sm:p-5 space-y-4"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <app-icon name="sparkles" [size]="16" class="text-blue-600"></app-icon>
+                <h3 class="text-sm font-bold text-slate-900">
+                  Extracted Resume Details
+                </h3>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                  {{ extractedSummaryCounts() }}
+                </span>
+              </div>
+              <span *ngIf="activeReport().parsedData?.modelUsed" class="text-[11px] font-mono text-slate-400">
+                Engine: {{ activeReport().parsedData?.modelUsed }}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div class="rounded-lg bg-white border border-slate-200 p-3 space-y-1">
+                <p class="font-bold text-slate-500 uppercase text-[10px]">Identity &amp; Academics</p>
+                <p class="font-bold text-slate-900" *ngIf="activeReport().parsedData?.fullName">
+                  {{ activeReport().parsedData?.fullName }}
+                </p>
+                <p class="text-slate-600" *ngIf="activeReport().parsedData?.headline">
+                  {{ activeReport().parsedData?.headline }}
+                </p>
+                <p class="text-slate-500" *ngIf="activeReport().parsedData?.department || activeReport().parsedData?.cgpa">
+                  {{ activeReport().parsedData?.department || activeReport().parsedData?.degree || '' }}
+                  <span *ngIf="activeReport().parsedData?.cgpa">· CGPA {{ activeReport().parsedData?.cgpa }}</span>
+                </p>
+                <p class="text-slate-500" *ngIf="activeReport().parsedData?.email || activeReport().parsedData?.phone">
+                  {{ activeReport().parsedData?.email }}
+                  <span *ngIf="activeReport().parsedData?.phone"> · {{ activeReport().parsedData?.phone }}</span>
+                </p>
+              </div>
+
+              <div class="rounded-lg bg-white border border-slate-200 p-3 space-y-1.5">
+                <p class="font-bold text-slate-500 uppercase text-[10px]">
+                  Extracted Skills ({{ activeReport().parsedData?.skills?.length || 0 }})
+                </p>
+                <div class="flex flex-wrap gap-1" *ngIf="(activeReport().parsedData?.skills?.length || 0) > 0; else noExtSkills">
+                  <span
+                    *ngFor="let sk of (activeReport().parsedData?.skills || []).slice(0, 12)"
+                    class="px-2 py-0.5 rounded bg-cyan-50 text-cyan-800 border border-cyan-200 text-[11px] font-semibold"
+                  >
+                    {{ sk }}
+                  </span>
+                </div>
+                <ng-template #noExtSkills>
+                  <p class="text-slate-400 italic">No technical skills extracted.</p>
+                </ng-template>
+              </div>
+
+              <div class="rounded-lg bg-white border border-slate-200 p-3 space-y-1">
+                <p class="font-bold text-slate-500 uppercase text-[10px]">
+                  Projects &amp; Experience
+                </p>
+                <p
+                  *ngFor="let p of (activeReport().parsedData?.projects || []).slice(0, 3)"
+                  class="text-slate-700 truncate font-medium"
+                >
+                  • {{ p.title }}
+                </p>
+                <p
+                  *ngFor="let ex of (activeReport().parsedData?.experience || []).slice(0, 2)"
+                  class="text-violet-700 truncate"
+                >
+                  ↳ {{ ex }}
+                </p>
+                <p
+                  *ngIf="!(activeReport().parsedData?.projects?.length) && !(activeReport().parsedData?.experience?.length)"
+                  class="text-slate-400 italic"
+                >
+                  No projects or internships listed.
+                </p>
               </div>
             </div>
           </div>
@@ -1134,6 +1233,17 @@ export class ResumeAnalyzerComponent implements OnInit, OnDestroy {
     return liveReport;
   });
 
+  extractedSummaryCounts = computed(() => {
+    const pd = this.activeReport().parsedData;
+    if (!pd) return '';
+    const bits: string[] = [];
+    if (pd.skills?.length) bits.push(`${pd.skills.length} skills`);
+    if (pd.projects?.length) bits.push(`${pd.projects.length} ${pd.projects.length === 1 ? 'project' : 'projects'}`);
+    if (pd.experience?.length) bits.push(`${pd.experience.length} ${pd.experience.length === 1 ? 'internship' : 'internships'}`);
+    if (pd.certifications?.length) bits.push(`${pd.certifications.length} certs`);
+    return bits.join(' · ');
+  });
+
   fileExtensionLabel = computed(() => {
     const name = (this.student().resumeFileName || '').toLowerCase();
     if (name.endsWith('.docx')) return 'DOCX';
@@ -1221,6 +1331,11 @@ export class ResumeAnalyzerComponent implements OnInit, OnDestroy {
       return;
     }
 
+    if (res.parseFailed) {
+      this.inlineError.set(res.error || 'AI extraction failed. Click Retry Analysis to try again.');
+      return;
+    }
+
     if (res.parsedData) {
       this.prepareDraftFromParsed(res.parsedData);
       this.showSyncModal.set(true);
@@ -1276,9 +1391,15 @@ export class ResumeAnalyzerComponent implements OnInit, OnDestroy {
 
   private prepareDraftFromParsed(parsed: ParsedResumeData): void {
     this.draftData = {
+      fullName: parsed.fullName || null,
+      email: parsed.email || null,
       headline: parsed.headline || null,
-      bio: parsed.bio || null,
-      department: parsed.department || null,
+      summary: parsed.summary || null,
+      bio: parsed.bio || parsed.summary || null,
+      location: parsed.location || null,
+      department: parsed.department || parsed.branch || null,
+      degree: parsed.degree || null,
+      branch: parsed.branch || null,
       graduationYear: parsed.graduationYear || null,
       githubUrl: parsed.githubUrl || null,
       linkedinUrl: parsed.linkedinUrl || null,
@@ -1294,10 +1415,10 @@ export class ResumeAnalyzerComponent implements OnInit, OnDestroy {
     };
 
     this.syncForm = {
-      applyHeadlineBio: Boolean(parsed.headline || parsed.bio),
+      applyHeadlineBio: Boolean(parsed.headline || parsed.bio || parsed.summary),
       applyPhone: Boolean(parsed.phone),
       applyLinks: Boolean(parsed.githubUrl || parsed.linkedinUrl || parsed.portfolioUrl),
-      applyEducation: Boolean(parsed.department || parsed.graduationYear || (parsed.cgpa && parsed.cgpa > 0)),
+      applyEducation: Boolean(parsed.department || parsed.branch || parsed.graduationYear || (parsed.cgpa && parsed.cgpa > 0)),
       applySkills: (parsed.skills || []).length > 0,
       skillsMode: 'merge',
       applyProjects: (parsed.projects || []).length > 0,

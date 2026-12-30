@@ -24,6 +24,8 @@ export class StudentService {
   private careerService = inject(CareerService);
 
   private readonly LOCAL_STORAGE_KEY = 'placementconnect_students_cache';
+  private latestAnalysisRequestId = 0;
+  private activeAnalysisAbort: AbortController | null = null;
 
   // Signals
   private studentsSignal = signal<Student[]>(this.loadInitialStudents());
@@ -639,6 +641,7 @@ export class StudentService {
     const uploadedAt = new Date().toISOString();
 
     this.isResumeUploading.set(true);
+    const requestId = this.cancelInFlightAnalysis();
     try {
       const { error: uploadErr } = await client.storage.from('resumes').upload(storagePath, file, {
         upsert: false,
@@ -651,6 +654,11 @@ export class StudentService {
           : uploadErr.message || 'Could not upload resume file to storage.';
         this.toast.error('Upload Failed', msg);
         return { success: false, error: msg };
+      }
+
+      if (requestId !== this.latestAnalysisRequestId) {
+        await this.supabase.deleteStorageFile('resumes', storagePath);
+        return { success: false, error: 'Upload superseded by a newer action.' };
       }
 
       // Commit file pointer & metadata to DB BEFORE removing previous file
@@ -689,11 +697,16 @@ export class StudentService {
         file.size,
         validation.mimeType,
         file,
-        targetJob
+        targetJob,
+        requestId
       );
 
+      if (analysisOutcome.aborted || requestId !== this.latestAnalysisRequestId) {
+        return { success: false, error: 'Resume analysis cancelled by a newer upload or removal.' };
+      }
+
       this.latestResumeReport.set(analysisOutcome.report);
-      this.pendingSyncBanner.set(true);
+      this.pendingSyncBanner.set(analysisOutcome.parseStatus !== 'failed');
 
       await this.persistCurrentStudent({
         resumeAnalysis: analysisOutcome.report
@@ -701,13 +714,21 @@ export class StudentService {
 
       if (analysisOutcome.parseStatus === 'failed') {
         this.toast.warning(
-          isReplacement ? 'Resume Replaced (Parse Limited)' : 'Resume Saved (Parse Limited)',
-          'Your file is stored safely, but automatic text parsing needs manual review or Re-analyze.'
+          isReplacement ? 'Resume Replaced — Extraction Failed' : 'Resume Uploaded — Extraction Failed',
+          analysisOutcome.parseError || 'Your PDF is saved, but AI extraction failed. Click Retry Analysis.'
         );
       } else {
+        const pd = analysisOutcome.parsedData;
+        const countBits = [
+          pd.skills.length ? `${pd.skills.length} skills` : '',
+          pd.projects.length ? `${pd.projects.length} projects` : '',
+          pd.experience?.length ? `${pd.experience.length} roles` : ''
+        ].filter(Boolean);
         this.toast.success(
           isReplacement ? 'Resume Replaced & Analyzed' : 'Resume Uploaded & Analyzed',
-          `Review extracted insights for "${file.name}" before syncing to your Student Profile.`
+          countBits.length
+            ? `Extracted ${countBits.join(' · ')} from "${file.name}". Review before syncing to your profile.`
+            : `Review extracted insights for "${file.name}" before syncing to your Student Profile.`
         );
       }
 
@@ -716,20 +737,26 @@ export class StudentService {
         filePath: storagePath,
         parsedData: analysisOutcome.parsedData,
         report: analysisOutcome.report,
-        parseFailed: analysisOutcome.parseStatus === 'failed'
+        parseFailed: analysisOutcome.parseStatus === 'failed',
+        error: analysisOutcome.parseStatus === 'failed' ? analysisOutcome.parseError : undefined
       };
     } catch (err: any) {
+      if (requestId !== this.latestAnalysisRequestId) {
+        return { success: false, error: 'Resume action cancelled.' };
+      }
       const msg = err?.message || 'Unexpected error during resume upload.';
       this.toast.error('Resume Upload Error', msg);
       return { success: false, error: msg };
     } finally {
-      this.isResumeUploading.set(false);
-      this.isResumeAnalyzing.set(false);
+      if (requestId === this.latestAnalysisRequestId) {
+        this.isResumeUploading.set(false);
+        this.isResumeAnalyzing.set(false);
+      }
     }
   }
 
   /**
-   * Re-runs analysis against the currently stored resume in Supabase Storage
+   * Re-runs analysis against the currently stored resume via /api/gemini
    * without altering existing profile fields.
    */
   async reanalyzeCurrentResume(targetJob?: Job): Promise<{
@@ -744,37 +771,50 @@ export class StudentService {
     }
 
     const storagePath = this.supabase.extractStoragePath('resumes', current.resumeUrl);
+    const requestId = this.cancelInFlightAnalysis();
     this.isResumeAnalyzing.set(true);
     try {
-      const blob = await this.supabase.downloadFileBlob('resumes', storagePath);
       const outcome = await this.runResumeParseAndReport(
         current,
         storagePath,
         current.resumeFileName || 'Resume.pdf',
-        current.resumeFileSize || blob?.size,
-        current.resumeMimeType || blob?.type,
-        blob || undefined,
-        targetJob
+        current.resumeFileSize,
+        current.resumeMimeType,
+        undefined,
+        targetJob,
+        requestId
       );
 
+      if (outcome.aborted || requestId !== this.latestAnalysisRequestId) {
+        return { success: false, error: 'Analysis cancelled by a newer action.' };
+      }
+
       this.latestResumeReport.set(outcome.report);
+      if (outcome.parseStatus !== 'failed') {
+        this.pendingSyncBanner.set(true);
+      }
       await this.persistCurrentStudent({
         resumeAnalysis: outcome.report
       });
 
       if (outcome.parseStatus === 'failed') {
-        this.toast.warning('Re-analysis Completed with Warnings', outcome.parseError || 'Limited text extracted.');
-      } else {
-        this.toast.success('Resume Re-analyzed', `Updated ATS score and keyword matches for ${targetJob?.companyName || 'Target Role'}.`);
+        this.toast.error('Resume Analysis Failed', outcome.parseError || 'Could not extract structured data.');
+        return { success: false, report: outcome.report, error: outcome.parseError };
       }
 
+      this.toast.success(
+        'Resume Re-analyzed',
+        `Updated AI insights for ${targetJob?.companyName || 'Target Role'}.`
+      );
       return { success: true, report: outcome.report, parsedData: outcome.parsedData };
     } catch (err: any) {
       const msg = err?.message || 'Could not re-analyze stored resume.';
       this.toast.error('Analysis Failed', msg);
       return { success: false, error: msg };
     } finally {
-      this.isResumeAnalyzing.set(false);
+      if (requestId === this.latestAnalysisRequestId) {
+        this.isResumeAnalyzing.set(false);
+      }
     }
   }
 
@@ -832,6 +872,9 @@ export class StudentService {
       return { success: true };
     }
 
+    this.cancelInFlightAnalysis();
+    this.isResumeUploading.set(false);
+    this.isResumeAnalyzing.set(false);
     this.isResumeDeleting.set(true);
     try {
       const storagePath = current.resumeUrl
@@ -941,10 +984,12 @@ export class StudentService {
 
     if (request.applyHeadlineBio) {
       const headline = isMeaningfulString(data.headline) ? data.headline.trim() : '';
-      const bio = isMeaningfulString(data.bio) ? data.bio.trim() : '';
-      const combined = headline && bio && !bio.toLowerCase().includes(headline.toLowerCase())
-        ? `${headline} — ${bio}`
-        : (bio || headline);
+      const rawSummaryOrBio = isMeaningfulString(data.bio)
+        ? data.bio.trim()
+        : (isMeaningfulString(data.summary) ? data.summary.trim() : '');
+      const combined = headline && rawSummaryOrBio && !rawSummaryOrBio.toLowerCase().includes(headline.toLowerCase())
+        ? `${headline} — ${rawSummaryOrBio}`
+        : (rawSummaryOrBio || headline);
       if (combined) {
         updates.bio = combined;
         if (headline && !current.preferredDomain) {
@@ -1137,6 +1182,48 @@ export class StudentService {
     }
   }
 
+  private cancelInFlightAnalysis(): number {
+    if (this.activeAnalysisAbort) {
+      try {
+        this.activeAnalysisAbort.abort();
+      } catch {
+        // ignore
+      }
+      this.activeAnalysisAbort = null;
+    }
+    this.latestAnalysisRequestId += 1;
+    return this.latestAnalysisRequestId;
+  }
+
+  private async getFreshSessionToken(): Promise<string> {
+    const auth = this.supabase.auth;
+    if (!auth) {
+      throw new Error('Authentication client is not configured.');
+    }
+    const sessionRes = await auth.getSession();
+    let token = sessionRes?.data?.session?.access_token || '';
+    if (!token) {
+      const refreshRes = await auth.refreshSession();
+      token = refreshRes?.data?.session?.access_token || '';
+    }
+    if (!token) {
+      throw new Error('Your session has expired. Please sign in again.');
+    }
+    return token;
+  }
+
+  private async fileToCleanBase64(fileOrBlob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = typeof reader.result === 'string' ? reader.result : '';
+        resolve(result.replace(/^data:[^;]+;base64,/i, '').trim());
+      };
+      reader.onerror = () => reject(new Error('Could not read resume file bytes.'));
+      reader.readAsDataURL(fileOrBlob);
+    });
+  }
+
   private async runResumeParseAndReport(
     student: Student,
     storagePath: string,
@@ -1144,51 +1231,178 @@ export class StudentService {
     fileSize: number | undefined,
     mimeType: string | undefined,
     fileOrBlob: File | Blob | undefined,
-    targetJob?: Job
+    targetJob: Job | undefined,
+    requestId: number
   ): Promise<{
     parsedData: ParsedResumeData;
     report: ResumeAnalysisReport;
     parseStatus: 'parsed' | 'partial' | 'failed';
     parseError?: string;
+    aborted?: boolean;
   }> {
     let parsedData: ParsedResumeData | null = null;
     let parseStatus: 'parsed' | 'partial' | 'failed' = 'parsed';
     let parseError: string | undefined;
 
+    const controller = new AbortController();
+    this.activeAnalysisAbort = controller;
+
     try {
-      const { data: edgeData, error: edgeError } = await this.supabase.invokeFunction<{
-        success: boolean;
-        data?: ParsedResumeData;
-        error?: string;
-      }>('parse-resume', {
-        file_path: storagePath,
-        file_name: fileName,
-        mime_type: mimeType || 'application/pdf',
-        skip_profile_write: true
+      const token = await this.getFreshSessionToken();
+      if (requestId !== this.latestAnalysisRequestId) {
+        return {
+          parsedData: { skills: [], cgpa: null, phone: null, projects: [], filePath: storagePath },
+          report: this.careerService.analyzeResume(student, targetJob),
+          parseStatus: 'failed',
+          aborted: true
+        };
+      }
+
+      const targetJobPayload = targetJob
+        ? {
+            title: targetJob.title,
+            companyName: targetJob.companyName,
+            requiredSkills: targetJob.requiredSkills || []
+          }
+        : undefined;
+
+      const apiPayload: Record<string, any> = {
+        action: 'analyze_resume',
+        targetJob: targetJobPayload
+      };
+
+      if (storagePath) {
+        apiPayload['storagePath'] = storagePath;
+        apiPayload['bucket'] = 'resumes';
+      } else if (fileOrBlob && fileOrBlob.size <= 3 * 1024 * 1024 && (mimeType === 'application/pdf' || fileName.toLowerCase().endsWith('.pdf'))) {
+        apiPayload['fileBase64'] = await this.fileToCleanBase64(fileOrBlob);
+        apiPayload['mimeType'] = 'application/pdf';
+      } else {
+        throw new Error('Resume storage reference missing and file exceeds direct inline payload limit.');
+      }
+
+      const apiResponse = await fetch('/api/gemini', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(apiPayload),
+        signal: controller.signal
       });
 
-      if (!edgeError && edgeData?.success && edgeData?.data) {
-        parsedData = { ...edgeData.data, filePath: storagePath };
+      if (requestId !== this.latestAnalysisRequestId) {
+        return {
+          parsedData: { skills: [], cgpa: null, phone: null, projects: [], filePath: storagePath },
+          report: this.careerService.analyzeResume(student, targetJob),
+          parseStatus: 'failed',
+          aborted: true
+        };
+      }
+
+      const contentType = (apiResponse.headers.get('content-type') || '').toLowerCase();
+
+      if (apiResponse.ok && contentType.includes('application/json')) {
+        const resultJson = await apiResponse.json().catch(() => null);
+        if (resultJson?.success && resultJson?.extracted) {
+          const ex = resultJson.extracted;
+          parsedData = {
+            fullName: ex.fullName || null,
+            email: ex.email || null,
+            phone: ex.phone || null,
+            headline: ex.headline || null,
+            summary: ex.summary || ex.bio || null,
+            bio: ex.bio || ex.summary || null,
+            location: ex.location || null,
+            githubUrl: ex.githubUrl || null,
+            linkedinUrl: ex.linkedinUrl || null,
+            portfolioUrl: ex.portfolioUrl || null,
+            department: ex.department || ex.branch || null,
+            degree: ex.degree || null,
+            branch: ex.branch || null,
+            graduationYear: ex.graduationYear ?? null,
+            cgpa: ex.cgpa ?? null,
+            education: Array.isArray(ex.education) ? ex.education : [],
+            skills: Array.isArray(ex.skills) ? ex.skills : [],
+            projects: Array.isArray(ex.projects) ? ex.projects : [],
+            certifications: Array.isArray(ex.certifications) ? ex.certifications : [],
+            experience: Array.isArray(ex.experience) ? ex.experience : [],
+            experienceEntries: Array.isArray(ex.experienceEntries) ? ex.experienceEntries : [],
+            achievements: Array.isArray(ex.achievements) ? ex.achievements : [],
+            atsScore: typeof ex.atsScore === 'number' ? ex.atsScore : undefined,
+            strengths: Array.isArray(ex.strengths) ? ex.strengths : [],
+            missingKeywords: Array.isArray(ex.missingKeywords) ? ex.missingKeywords : [],
+            improvements: Array.isArray(ex.improvements) ? ex.improvements : [],
+            rawSummary: ex.rawSummary || ex.summary || undefined,
+            modelUsed: resultJson.model || undefined,
+            filePath: storagePath
+          };
+        } else {
+          parseStatus = 'failed';
+          parseError = resultJson?.error || 'Gemini returned an unexpected resume payload.';
+        }
+      } else if (apiResponse.status === 404 && !contentType.includes('application/json')) {
+        // Local `ng serve` dev environment where Vercel `/api/gemini` isn't mounted: try Supabase Edge Function fallback
+        const { data: edgeData, error: edgeError } = await this.supabase.invokeFunction<{
+          success: boolean;
+          data?: ParsedResumeData;
+          error?: string;
+        }>('parse-resume', {
+          file_path: storagePath,
+          file_name: fileName,
+          mime_type: mimeType || 'application/pdf',
+          skip_profile_write: true
+        });
+        if (requestId !== this.latestAnalysisRequestId) {
+          return {
+            parsedData: { skills: [], cgpa: null, phone: null, projects: [], filePath: storagePath },
+            report: this.careerService.analyzeResume(student, targetJob),
+            parseStatus: 'failed',
+            aborted: true
+          };
+        }
+        if (!edgeError && edgeData?.success && edgeData?.data) {
+          parsedData = { ...edgeData.data, filePath: storagePath };
+        } else {
+          parseStatus = 'failed';
+          parseError = edgeError?.message || edgeData?.error || 'AI analysis endpoint unavailable in local dev.';
+        }
       } else {
-        parseError = edgeError?.message || edgeData?.error || 'Edge parser unreachable.';
+        const errJson = contentType.includes('application/json')
+          ? await apiResponse.json().catch(() => null)
+          : null;
+        parseStatus = 'failed';
+        const code = errJson?.code || '';
+        if (code === 'GEMINI_API_KEY_MISSING' || code === 'GEMINI_API_KEY_INVALID') {
+          parseError = 'API key missing or invalid on server. Check Vercel GEMINI_API_KEY configuration.';
+        } else if (code === 'PAYLOAD_TOO_LARGE' || apiResponse.status === 413) {
+          parseError = errJson?.error || 'PDF too large to process in request payload.';
+        } else if (apiResponse.status === 401 || apiResponse.status === 403) {
+          parseError = errJson?.error || 'Session expired — please sign in again and retry analysis.';
+        } else if (apiResponse.status === 429 || apiResponse.status === 503 || apiResponse.status === 504) {
+          parseError = errJson?.error || 'Gemini AI is temporarily busy — click Retry Analysis.';
+        } else {
+          parseError = errJson?.error || `Resume extraction failed (HTTP ${apiResponse.status}).`;
+        }
       }
     } catch (invokeErr: any) {
-      parseError = invokeErr?.message || 'Resume parser request failed.';
+      if (invokeErr?.name === 'AbortError' || requestId !== this.latestAnalysisRequestId) {
+        return {
+          parsedData: { skills: [], cgpa: null, phone: null, projects: [], filePath: storagePath },
+          report: this.careerService.analyzeResume(student, targetJob),
+          parseStatus: 'failed',
+          aborted: true
+        };
+      }
+      parseStatus = 'failed';
+      parseError = invokeErr?.message || 'Network error while analyzing resume.';
+    } finally {
+      if (this.activeAnalysisAbort === controller) {
+        this.activeAnalysisAbort = null;
+      }
     }
 
-    if (!parsedData && fileOrBlob) {
-      const localParsed = await this.extractResumeLocally(fileOrBlob, fileName, storagePath);
-      if (localParsed.extractedAnyText) {
-        parsedData = localParsed.data;
-        parseStatus = 'partial';
-        parseError = parseError
-          ? `${parseError} Used on-device text extraction for preview.`
-          : undefined;
-      } else {
-        parseStatus = 'failed';
-        parseError = parseError || 'Could not extract structured fields from this document.';
-      }
-    } else if (!parsedData) {
+    if (!parsedData) {
       parseStatus = 'failed';
     }
 
@@ -1218,133 +1432,6 @@ export class StudentService {
     report.parseError = parseError;
 
     return { parsedData: safeParsedData, report, parseStatus, parseError };
-  }
-
-  /**
-   * Deterministic browser-side text extractor for DOCX/DOC/plain-text PDF streams
-   * used only when Edge Function is unavailable. Never invents fields not present in the file.
-   */
-  private async extractResumeLocally(
-    fileOrBlob: File | Blob,
-    fileName: string,
-    storagePath: string
-  ): Promise<{ extractedAnyText: boolean; data: ParsedResumeData }> {
-    let text = '';
-    const lowerName = (fileName || '').toLowerCase();
-
-    try {
-      const buffer = await fileOrBlob.arrayBuffer();
-      if (lowerName.endsWith('.docx')) {
-        text = await this.extractTextFromDocxBuffer(buffer);
-      }
-      if (!text) {
-        const bytes = new Uint8Array(buffer);
-        const decoded = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
-        if (lowerName.endsWith('.pdf')) {
-          const literalMatches = decoded.match(/\(([^()\\]{3,120})\)/g) || [];
-          text = literalMatches.map(m => m.slice(1, -1)).join(' ');
-        } else {
-          text = decoded.replace(/[^\x20-\x7E\r\n]+/g, ' ');
-        }
-      }
-    } catch {
-      text = '';
-    }
-
-    const cleanText = text.replace(/\s+/g, ' ').trim();
-    const extractedAnyText = cleanText.length >= 25;
-
-    if (!extractedAnyText) {
-      return {
-        extractedAnyText: false,
-        data: { skills: [], cgpa: null, phone: null, projects: [], certifications: [], filePath: storagePath }
-      };
-    }
-
-    const knownSkills = [
-      'Angular', 'TypeScript', 'JavaScript', 'React', 'Next.js', 'Node.js', 'Express',
-      'Python', 'Java', 'Spring Boot', 'C++', 'C#', 'Go', 'SQL', 'PostgreSQL', 'MySQL',
-      'MongoDB', 'Supabase', 'Firebase', 'Docker', 'Kubernetes', 'AWS', 'Azure', 'GCP',
-      'Tailwind CSS', 'HTML', 'CSS', 'Git', 'REST API', 'GraphQL', 'Redis', 'Linux',
-      'Machine Learning', 'Deep Learning', 'TensorFlow', 'PyTorch', 'Figma', 'Flutter', 'Dart'
-    ];
-    const skills = knownSkills.filter(sk => {
-      const escaped = sk.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'i').test(cleanText);
-    });
-
-    const cgpaMatch = cleanText.match(/(?:cgpa|gpa)\s*[:-]?\s*(\d(?:\.\d{1,2})?)/i);
-    const parsedCgpa = cgpaMatch ? parseFloat(cgpaMatch[1]) : null;
-    const validCgpa = parsedCgpa && parsedCgpa > 0 && parsedCgpa <= 10 ? parsedCgpa : null;
-
-    const phoneMatch = cleanText.match(/(?:\+91[\s.-]?|\+\d{1,3}[\s.-]?)?\b[6-9]\d{9}\b|\(\d{3}\)[\s.-]?\d{3}[\s.-]?\d{4}/);
-    const githubMatch = cleanText.match(/https?:\/\/(?:www\.)?github\.com\/[A-Za-z0-9_.-]+/i);
-    const linkedinMatch = cleanText.match(/https?:\/\/(?:www\.)?linkedin\.com\/in\/[A-Za-z0-9_.-]+/i);
-
-    const gradMatch = cleanText.match(/(?:class of|graduation|batch|expected)\s*[:-]?\s*(20\d{2})/i);
-    const gradYear = gradMatch ? parseInt(gradMatch[1], 10) : null;
-
-    return {
-      extractedAnyText: true,
-      data: {
-        skills,
-        cgpa: validCgpa,
-        phone: phoneMatch ? phoneMatch[0].trim() : null,
-        githubUrl: githubMatch ? githubMatch[0] : null,
-        linkedinUrl: linkedinMatch ? linkedinMatch[0] : null,
-        graduationYear: gradYear && gradYear >= 2000 && gradYear <= 2040 ? gradYear : null,
-        projects: [],
-        certifications: [],
-        rawSummary: cleanText.slice(0, 260),
-        filePath: storagePath
-      }
-    };
-  }
-
-  private async extractTextFromDocxBuffer(buffer: ArrayBuffer): Promise<string> {
-    if (typeof DecompressionStream === 'undefined') return '';
-    const view = new DataView(buffer);
-    const bytes = new Uint8Array(buffer);
-    const decoder = new TextDecoder('utf-8', { fatal: false });
-    let offset = 0;
-
-    while (offset + 30 < bytes.length) {
-      if (view.getUint32(offset, true) !== 0x04034b50) {
-        offset++;
-        continue;
-      }
-      const compressionMethod = view.getUint16(offset + 8, true);
-      const compressedSize = view.getUint32(offset + 18, true);
-      const fileNameLength = view.getUint16(offset + 26, true);
-      const extraLength = view.getUint16(offset + 28, true);
-      const nameStart = offset + 30;
-      const nameEnd = nameStart + fileNameLength;
-      const entryName = decoder.decode(bytes.slice(nameStart, nameEnd));
-      const dataStart = nameEnd + extraLength;
-      const dataEnd = compressedSize > 0 ? dataStart + compressedSize : dataStart;
-
-      if (entryName === 'word/document.xml' && dataEnd <= bytes.length && compressedSize > 0) {
-        const compressedBytes = bytes.slice(dataStart, dataEnd);
-        let xml = '';
-        if (compressionMethod === 0) {
-          xml = decoder.decode(compressedBytes);
-        } else if (compressionMethod === 8) {
-          const ds = new DecompressionStream('deflate-raw');
-          const stream = new Blob([compressedBytes]).stream().pipeThrough(ds);
-          xml = await new Response(stream).text();
-        }
-        return xml
-          .replace(/<w:p[^>]*>/g, '\n')
-          .replace(/<[^>]+>/g, ' ')
-          .replace(/&amp;/g, '&')
-          .replace(/&lt;/g, '<')
-          .replace(/&gt;/g, '>')
-          .replace(/\s+/g, ' ')
-          .trim();
-      }
-      offset = Math.max(offset + 4, dataEnd);
-    }
-    return '';
   }
 
   // Backwards-compatible delegates

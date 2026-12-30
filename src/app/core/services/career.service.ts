@@ -278,9 +278,21 @@ export class CareerService {
     const foundKeywords = targetSkills.filter(req =>
       combinedSkillsLower.some(sk => sk === req.toLowerCase().trim() || sk.includes(req.toLowerCase().trim()))
     );
-    const missingKeywords = targetSkills.filter(
+    const localMissing = targetSkills.filter(
       req => !combinedSkillsLower.some(sk => sk === req.toLowerCase().trim() || sk.includes(req.toLowerCase().trim()))
     );
+
+    const geminiMissing: string[] = Array.isArray(parsedData?.missingKeywords)
+      ? parsedData.missingKeywords.filter((k: any) => typeof k === 'string' && k.trim().length > 0)
+      : [];
+    const missingMap = new Map<string, string>();
+    for (const m of (targetJob ? [...localMissing, ...geminiMissing] : (geminiMissing.length > 0 ? geminiMissing : localMissing))) {
+      const clean = m.trim();
+      if (clean && !combinedSkillsLower.some(sk => sk === clean.toLowerCase())) {
+        missingMap.set(clean.toLowerCase(), clean);
+      }
+    }
+    const missingKeywords = Array.from(missingMap.values()).slice(0, 12);
 
     const hasUploadedResume = Boolean(student.resumeUrl || student.resumeFileName);
     const combinedProjectsCount = Math.max(
@@ -295,10 +307,15 @@ export class CareerService {
     const hasLinkedin = Boolean(student.linkedinUrl || parsedData?.linkedinUrl);
     const hasPhone = Boolean(student.phone || parsedData?.phone);
     const effectiveCgpa = Number(parsedData?.cgpa ?? student.cgpa ?? 0);
+    const geminiAts = Number(parsedData?.atsScore ?? 0);
 
-    const atsReadiness = hasUploadedResume
+    const computedAtsReadiness = hasUploadedResume
       ? Math.min(100, 60 + (combinedSkills.length >= 4 ? 15 : combinedSkills.length * 3) + (combinedProjectsCount > 0 ? 15 : 0) + (hasPhone ? 10 : 0))
       : 0;
+    const atsReadiness =
+      hasUploadedResume && geminiAts > 0
+        ? Math.min(100, Math.max(0, Math.round(geminiAts * 0.65 + computedAtsReadiness * 0.35)))
+        : computedAtsReadiness;
 
     const skillsComp = targetSkills.length > 0
       ? Math.round((foundKeywords.length / targetSkills.length) * 100)
@@ -310,7 +327,7 @@ export class CareerService {
       (hasUploadedResume ? 40 : 0) + (hasPhone ? 20 : 0) + (hasGithub ? 20 : 0) + (hasLinkedin ? 20 : 0)
     );
 
-    const overall = hasUploadedResume
+    const heuristicOverall = hasUploadedResume
       ? Math.round(
           atsReadiness * 0.3 +
           skillsComp * 0.3 +
@@ -318,6 +335,10 @@ export class CareerService {
           structureContact * 0.15
         )
       : 0;
+    const overall =
+      hasUploadedResume && geminiAts > 0 && !targetJob
+        ? Math.min(100, Math.max(0, Math.round(geminiAts * 0.6 + heuristicOverall * 0.4)))
+        : heuristicOverall;
 
     const scores: ResumeAnalysisScore = {
       overallScore: Math.min(100, Math.max(0, overall)),
@@ -337,6 +358,19 @@ export class CareerService {
         title: 'No Verified Resume Uploaded',
         description: 'Upload a machine-readable PDF or DOCX resume to unlock live ATS scoring and recruiter downloads.',
         actionableStep: 'Upload your resume above to generate keyword matching and profile sync.'
+      });
+    }
+
+    const aiImprovements: string[] = Array.isArray(parsedData?.improvements)
+      ? parsedData.improvements.filter((imp: any) => typeof imp === 'string' && imp.trim().length > 0)
+      : [];
+    for (const imp of aiImprovements.slice(0, 4)) {
+      gaps.push({
+        category: 'Relevant Keyword',
+        severity: 'Recommended',
+        title: 'AI Resume Improvement',
+        description: imp.trim(),
+        actionableStep: imp.trim()
       });
     }
 
@@ -372,7 +406,7 @@ export class CareerService {
 
     if (!hasGithub || !hasLinkedin) {
       gaps.push({
-        category: 'Structure & Contact' as any,
+        category: 'Format / ATS',
         severity: 'Recommended',
         title: !hasGithub ? 'Attach GitHub Profile URL' : 'Attach LinkedIn Profile URL',
         description: 'Direct engineering links improve recruiter verification speed.',
@@ -381,6 +415,12 @@ export class CareerService {
     }
 
     const positives: string[] = [];
+    const aiStrengths: string[] = Array.isArray(parsedData?.strengths)
+      ? parsedData.strengths.filter((st: any) => typeof st === 'string' && st.trim().length > 0)
+      : [];
+    for (const st of aiStrengths.slice(0, 4)) {
+      positives.push(st.trim());
+    }
     if (hasUploadedResume) {
       positives.push(`Active resume indexed (${student.resumeFileName || 'Stored Document'}) for campus drive applications.`);
     }
@@ -409,7 +449,7 @@ export class CareerService {
       foundKeywords,
       missingKeywords,
       gaps,
-      positives,
+      positives: Array.from(new Set(positives)),
       parsedData,
       analyzedAt: new Date().toISOString()
     };

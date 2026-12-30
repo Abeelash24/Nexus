@@ -19,13 +19,26 @@ export interface Certification {
 }
 
 export interface ParsedResumeData {
+  fullName?: string | null;
+  email?: string | null;
   headline?: string | null;
+  summary?: string | null;
   bio?: string | null;
+  location?: string | null;
   skills: string[];
   cgpa: number | null;
   phone: string | null;
   department?: string | null;
+  degree?: string | null;
+  branch?: string | null;
   graduationYear?: number | null;
+  education?: Array<{
+    institution?: string;
+    degree?: string;
+    branch?: string;
+    graduationYear?: number | null;
+    score?: string;
+  }>;
   githubUrl?: string | null;
   linkedinUrl?: string | null;
   portfolioUrl?: string | null;
@@ -43,7 +56,18 @@ export interface ParsedResumeData {
     credentialUrl?: string;
   }>;
   experience?: string[];
+  experienceEntries?: Array<{
+    role: string;
+    company: string;
+    duration?: string;
+    highlights: string[];
+  }>;
   achievements?: string[];
+  atsScore?: number;
+  strengths?: string[];
+  missingKeywords?: string[];
+  improvements?: string[];
+  modelUsed?: string;
   rawSummary?: string;
   filePath?: string;
   mergedSkills?: string[];
