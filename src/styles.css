@@ -221,3 +221,273 @@ input:focus, select:focus, textarea:focus {
     transform: scale(1) !important;
   }
 }
+
+/* ============================================================================ */
+/* AXIOM Dark Orbital Auth System (Shared across Login & Create Account)        */
+/* ============================================================================ */
+.axiom-auth-card {
+  position: relative;
+  overflow: hidden;
+  background-color: rgba(10, 17, 36, 0.92);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 24px 60px -12px rgba(2, 6, 23, 0.85),
+    0 0 44px -10px rgba(6, 182, 212, 0.18);
+  animation: axiomCardEnter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .axiom-auth-card {
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+  }
+}
+
+.axiom-card-rim-shimmer {
+  position: absolute;
+  top: 0;
+  left: -40%;
+  width: 45%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.85), rgba(255, 255, 255, 0.9), transparent);
+  pointer-events: none;
+  animation: axiomRimSweep 8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.axiom-input-group {
+  position: relative;
+}
+
+.axiom-input-group .axiom-input-icon {
+  color: #64748b;
+  transition: color 0.18s ease;
+  pointer-events: none;
+}
+
+.axiom-input-group:focus-within .axiom-input-icon {
+  color: #22d3ee;
+}
+
+.axiom-auth-input {
+  width: 100%;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: #f8fafc;
+  border-radius: 0.75rem;
+  padding: 0.6875rem 0.875rem 0.6875rem 2.625rem;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.axiom-auth-input.has-trailing-btn {
+  padding-right: 2.75rem;
+}
+
+.axiom-auth-input::placeholder {
+  color: #94a3b8;
+}
+
+.axiom-auth-input:focus {
+  outline: none !important;
+  border-color: rgba(34, 211, 238, 0.72) !important;
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.16) !important;
+  background-color: rgba(15, 23, 42, 0.82) !important;
+}
+
+.axiom-auth-input option {
+  background-color: #0f172a;
+  color: #f8fafc;
+}
+
+.axiom-auth-input:-webkit-autofill,
+.axiom-auth-input:-webkit-autofill:hover,
+.axiom-auth-input:-webkit-autofill:focus,
+.axiom-auth-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #0b1329 inset !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  caret-color: #22d3ee !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+.axiom-auth-btn {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  border-radius: 0.75rem;
+  background: linear-gradient(90deg, #06b6d4 0%, #2563eb 52%, #4338ca 100%);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 0.8125rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  box-shadow:
+    0 10px 26px -6px rgba(6, 182, 212, 0.45),
+    0 4px 12px -2px rgba(37, 99, 235, 0.35);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.axiom-auth-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(110deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translateX(-160%) skewX(-18deg);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.axiom-auth-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow:
+    0 14px 30px -6px rgba(6, 182, 212, 0.58),
+    0 6px 16px -2px rgba(37, 99, 235, 0.45);
+}
+
+.axiom-auth-btn:hover:not(:disabled)::after {
+  transform: translateX(280%) skewX(-18deg);
+}
+
+.axiom-auth-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.axiom-auth-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.axiom-emblem-float {
+  animation: axiomEmblemFloat 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.axiom-star-glint {
+  animation: axiomStarGlint 4.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.axiom-aura-a {
+  animation: axiomAuraDriftA 15s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.axiom-aura-b {
+  animation: axiomAuraDriftB 18s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.axiom-orbit-ring-slow {
+  animation: axiomOrbitSpin 62s linear infinite;
+  will-change: transform;
+}
+
+.axiom-orbit-ring-med {
+  animation: axiomOrbitSpinReverse 78s linear infinite;
+  will-change: transform;
+}
+
+.axiom-orbit-ring-wide {
+  animation: axiomOrbitSpin 94s linear infinite;
+  will-change: transform;
+}
+
+.axiom-micro-star {
+  animation: axiomStarTwinkle var(--twinkle-dur, 4.5s) ease-in-out var(--twinkle-delay, 0s) infinite;
+  will-change: opacity, transform;
+}
+
+@keyframes axiomCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes axiomRimSweep {
+  0%, 55% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  65% {
+    opacity: 0.95;
+  }
+  88% {
+    opacity: 0;
+    transform: translateX(340%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(340%);
+  }
+}
+
+@keyframes axiomEmblemFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes axiomStarGlint {
+  0%, 100% { opacity: 0.72; transform: scale(0.88) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.18) rotate(16deg); }
+}
+
+@keyframes axiomAuraDriftA {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.72; }
+  50% { transform: translate3d(24px, -18px, 0) scale(1.08); opacity: 0.92; }
+}
+
+@keyframes axiomAuraDriftB {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.65; }
+  50% { transform: translate3d(-26px, 20px, 0) scale(1.1); opacity: 0.88; }
+}
+
+@keyframes axiomOrbitSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes axiomOrbitSpinReverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes axiomStarTwinkle {
+  0%, 100% { opacity: 0.18; transform: scale(0.85); }
+  50% { opacity: 0.78; transform: scale(1.18); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .axiom-auth-card,
+  .axiom-card-rim-shimmer,
+  .axiom-emblem-float,
+  .axiom-star-glint,
+  .axiom-aura-a,
+  .axiom-aura-b,
+  .axiom-orbit-ring-slow,
+  .axiom-orbit-ring-med,
+  .axiom-orbit-ring-wide,
+  .axiom-micro-star,
+  .axiom-auth-btn::after {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+  .axiom-card-rim-shimmer {
+    opacity: 0 !important;
+  }
+}

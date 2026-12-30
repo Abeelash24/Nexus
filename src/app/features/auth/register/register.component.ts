@@ -6,303 +6,348 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { UserRole } from '../../../core/models/user.model';
 import { IconComponent } from '../../../shared/icons/icon.component';
+import { AxiomAuthShellComponent } from '../shared/axiom-auth-shell.component';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, IconComponent],
+  imports: [CommonModule, FormsModule, RouterLink, IconComponent, AxiomAuthShellComponent],
   template: `
-    <div class="min-h-screen bg-slate-950 flex flex-col justify-center p-4 sm:p-6 lg:p-8 relative overflow-hidden select-none">
-      <!-- Background Ambient Glows -->
-      <div class="absolute top-0 left-1/4 w-96 h-96 bg-blue-600/15 rounded-full blur-3xl pointer-events-none"></div>
-      <div class="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-600/15 rounded-full blur-3xl pointer-events-none"></div>
-
-      <div class="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden relative z-10 min-h-[660px]">
-        <!-- Left Column: Enterprise Brand Showcase (5 cols) -->
-        <div class="lg:col-span-5 bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-8 sm:p-10 text-white flex flex-col justify-between relative overflow-hidden">
-          <div class="absolute right-0 top-0 w-80 h-80 bg-blue-500/10 rounded-full blur-2xl pointer-events-none"></div>
-
-          <!-- Brand Header -->
-          <div class="relative z-10 space-y-6">
-            <div class="flex items-center gap-3.5">
-              <div class="w-14 h-14 rounded-2xl bg-slate-900/80 p-1.5 backdrop-blur-md border border-cyan-400/25 shadow-sm flex items-center justify-center shrink-0">
-                <img
-                  src="assets/images/axiom-3d-mark.png"
-                  alt="AXIOM Logo"
-                  class="w-full h-full object-contain filter drop-shadow-[0_4px_12px_rgba(6,182,212,0.35)]"
-                />
-              </div>
-              <div>
-                <span class="text-xl sm:text-2xl font-black tracking-[0.14em] text-white block">AXIOM</span>
-                <span class="text-[10px] font-bold text-cyan-300/90 uppercase tracking-wider block">Potential Meets Purpose.</span>
-              </div>
-            </div>
-
-            <div class="space-y-2 pt-4">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-                Official Onboarding Portal
-              </span>
-              <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white leading-snug">
-                Join your university's placement network.
-              </h1>
-              <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
-                Connect directly with hiring drives, access verified prep roadmaps, and receive career mentorship.
-              </p>
-            </div>
+    <app-axiom-auth-shell activeTab="register" [compact]="true">
+      <!-- Dark Ruby Registration Error Alert -->
+      <div
+        *ngIf="authService.lastAuthError() || localError"
+        class="mb-3.5 p-3 rounded-xl bg-rose-950/60 border border-rose-500/35 text-rose-200 text-xs flex items-start gap-2.5 animate-fade-in-up"
+        role="alert"
+      >
+        <app-icon name="alert-triangle" [size]="16" customClass="text-rose-400 shrink-0 mt-0.5"></app-icon>
+        <div class="space-y-0.5 flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-rose-100">Registration Notice</span>
+            <button
+              type="button"
+              (click)="clearErrors()"
+              class="text-rose-300 hover:text-white text-xs font-bold cursor-pointer"
+              aria-label="Dismiss error"
+            >
+              ✕
+            </button>
           </div>
-
-          <!-- Role Benefits -->
-          <div class="hidden sm:block relative z-10 space-y-3.5 my-8">
-            <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs flex items-start gap-3">
-              <div class="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-300 flex items-center justify-center shrink-0 mt-0.5">
-                <app-icon name="award" [size]="16"></app-icon>
-              </div>
-              <div>
-                <h4 class="text-xs font-bold text-white">For Students</h4>
-                <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">Automated skill matching, job applications, aptitude mock tests, and timeline tracking.</p>
-              </div>
-            </div>
-
-            <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs flex items-start gap-3">
-              <div class="w-8 h-8 rounded-xl bg-purple-500/20 text-purple-300 flex items-center justify-center shrink-0 mt-0.5">
-                <app-icon name="users" [size]="16"></app-icon>
-              </div>
-              <div>
-                <h4 class="text-xs font-bold text-white">For Alumni Mentors</h4>
-                <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">Conduct mock interviews, share interview experiences, and guide junior candidates.</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Footer highlight -->
-          <div class="hidden sm:flex relative z-10 pt-4 border-t border-white/10 items-center justify-between text-[11px] text-slate-400">
-            <span>AXIOM Ecosystem</span>
-            <span class="text-blue-400 font-semibold flex items-center gap-1">
-              <app-icon name="shield-check" [size]="14"></app-icon>
-              Institutional Verification
-            </span>
-          </div>
-        </div>
-
-        <!-- Right Column: Registration Form (7 cols) -->
-        <div class="lg:col-span-7 p-5 sm:p-10 flex flex-col justify-between bg-slate-50/50">
-          <div>
-            <div class="mb-5">
-              <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Create your account</h2>
-              <p class="text-xs sm:text-sm text-slate-500 mt-1">Get started with AXIOM in less than two minutes.</p>
-            </div>
-
-            <!-- Supabase / Registration Error Alert -->
-            <div *ngIf="authService.lastAuthError() || localError" class="mb-5 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-3 shadow-xs">
-              <app-icon name="alert-triangle" [size]="18" class="text-rose-600 shrink-0 mt-0.5"></app-icon>
-              <div class="space-y-1 flex-1">
-                <div class="flex items-center justify-between">
-                  <span class="font-bold text-rose-950">Registration Notice</span>
-                  <button type="button" (click)="clearErrors()" class="text-rose-400 hover:text-rose-700 text-xs font-bold">✕</button>
-                </div>
-                <p class="text-rose-700 leading-relaxed font-mono text-[11px] break-words">{{ localError || authService.lastAuthError() }}</p>
-              </div>
-            </div>
-
-            <!-- Step 1: Select Role (Strictly Student, Alumni, Recruiter - No Admin) -->
-            <div class="mb-5">
-              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Registering As</label>
-              <div class="grid grid-cols-3 gap-2.5">
-                <button
-                  type="button"
-                  (click)="selectedRole = 'student'"
-                  class="p-3 rounded-2xl border-2 text-left transition-all flex flex-col items-center sm:items-start gap-1 cursor-pointer"
-                  [ngClass]="selectedRole === 'student' ? 'border-blue-600 bg-blue-50/70 text-blue-950 shadow-xs' : 'border-slate-200 bg-white hover:border-slate-300 text-slate-700'"
-                >
-                  <span class="text-xl">🎓</span>
-                  <div>
-                    <div class="text-xs font-bold">Student</div>
-                    <div class="text-[10px] text-slate-500 hidden sm:block">Campus drives</div>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  (click)="selectedRole = 'alumni'"
-                  class="p-3 rounded-2xl border-2 text-left transition-all flex flex-col items-center sm:items-start gap-1 cursor-pointer"
-                  [ngClass]="selectedRole === 'alumni' ? 'border-purple-600 bg-purple-50/70 text-purple-950 shadow-xs' : 'border-slate-200 bg-white hover:border-slate-300 text-slate-700'"
-                >
-                  <span class="text-xl">💼</span>
-                  <div>
-                    <div class="text-xs font-bold">Alumni</div>
-                    <div class="text-[10px] text-slate-500 hidden sm:block">Mentorship</div>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  (click)="selectedRole = 'recruiter'"
-                  class="p-3 rounded-2xl border-2 text-left transition-all flex flex-col items-center sm:items-start gap-1 cursor-pointer"
-                  [ngClass]="selectedRole === 'recruiter' ? 'border-indigo-600 bg-indigo-50/70 text-indigo-950 shadow-xs' : 'border-slate-200 bg-white hover:border-slate-300 text-slate-700'"
-                >
-                  <span class="text-xl">🏢</span>
-                  <div>
-                    <div class="text-xs font-bold">Recruiter</div>
-                    <div class="text-[10px] text-slate-500 hidden sm:block">Post & Hire</div>
-                  </div>
-                </button>
-              </div>
-            </div>
-
-            <!-- Form -->
-            <form (submit)="onSubmit($event)" class="space-y-4">
-              <!-- Full Name & Username -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
-                  <input
-                    type="text"
-                    [(ngModel)]="fullName"
-                    name="fullName"
-                    required
-                    placeholder="e.g. Rahul Sharma"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-2xs font-medium"
-                  />
-                </div>
-
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Username</label>
-                  <input
-                    type="text"
-                    [(ngModel)]="username"
-                    name="username"
-                    required
-                    placeholder="e.g. rahul_sharma"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-2xs font-medium"
-                  />
-                </div>
-              </div>
-
-              <!-- Email -->
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Email Address</label>
-                <input
-                  type="email"
-                  [(ngModel)]="email"
-                  name="email"
-                  required
-                  placeholder="name@example.com or name@university.edu"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-2xs font-medium"
-                />
-              </div>
-
-              <!-- Role Specific Field -->
-              <div *ngIf="selectedRole === 'student'">
-                <label class="block text-xs font-bold text-slate-700 mb-1">Department / Branch</label>
-                <select
-                  [(ngModel)]="department"
-                  name="department"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-2xs font-medium"
-                >
-                  <option value="Computer Science & Engineering">Computer Science & Engineering</option>
-                  <option value="Information Technology">Information Technology</option>
-                  <option value="Artificial Intelligence & Data Science">Artificial Intelligence & Data Science</option>
-                  <option value="Electronics & Communication">Electronics & Communication</option>
-                  <option value="Electrical & Electronics">Electrical & Electronics</option>
-                  <option value="Mechanical Engineering">Mechanical Engineering</option>
-                </select>
-              </div>
-
-              <div *ngIf="selectedRole === 'alumni'">
-                <label class="block text-xs font-bold text-slate-700 mb-1">Current Company & Designation</label>
-                <input
-                  type="text"
-                  [(ngModel)]="company"
-                  name="company"
-                  placeholder="e.g. Senior Software Engineer @ Microsoft"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all shadow-2xs font-medium"
-                />
-              </div>
-
-              <div *ngIf="selectedRole === 'recruiter'">
-                <label class="block text-xs font-bold text-slate-700 mb-1">Company / Organization Name</label>
-                <input
-                  type="text"
-                  [(ngModel)]="company"
-                  name="company"
-                  required
-                  placeholder="e.g. Google India Pvt Ltd"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all shadow-2xs font-medium"
-                />
-              </div>
-
-              <!-- Password & Confirm Password -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
-                  <div class="relative">
-                    <input
-                      [type]="showPassword ? 'text' : 'password'"
-                      [(ngModel)]="password"
-                      name="password"
-                      required
-                      placeholder="Min 8 characters"
-                      class="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-2xs font-medium"
-                    />
-                    <button
-                      type="button"
-                      (click)="showPassword = !showPassword"
-                      [title]="showPassword ? 'Hide password' : 'Show password'"
-                      class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
-                    >
-                      <app-icon [name]="showPassword ? 'eye-off' : 'eye'" [size]="16"></app-icon>
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Confirm Password</label>
-                  <div class="relative">
-                    <input
-                      [type]="showConfirmPassword ? 'text' : 'password'"
-                      [(ngModel)]="confirmPassword"
-                      name="confirmPassword"
-                      required
-                      placeholder="Repeat password"
-                      class="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-2xs font-medium"
-                    />
-                    <button
-                      type="button"
-                      (click)="showConfirmPassword = !showConfirmPassword"
-                      [title]="showConfirmPassword ? 'Hide password' : 'Show password'"
-                      class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1"
-                    >
-                      <app-icon [name]="showConfirmPassword ? 'eye-off' : 'eye'" [size]="16"></app-icon>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Password mismatch notice -->
-              <p *ngIf="password && confirmPassword && password !== confirmPassword" class="text-xs text-rose-600 font-semibold flex items-center gap-1">
-                <app-icon name="alert-triangle" [size]="14"></app-icon>
-                Passwords do not match
-              </p>
-
-              <button
-                type="submit"
-                [disabled]="authService.isLoading() || isSubmitting"
-                class="w-full py-3.5 px-4 rounded-xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 shadow-md shadow-blue-500/20 transition-all duration-200 hover:scale-[1.01] flex items-center justify-center gap-2 cursor-pointer mt-2"
-              >
-                <span *ngIf="authService.isLoading() || isSubmitting" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                <span>{{ (authService.isLoading() || isSubmitting) ? 'Creating account...' : 'Complete Registration' }}</span>
-              </button>
-            </form>
-          </div>
-
-          <div class="mt-8 pt-5 border-t border-slate-200/80 text-center text-xs text-slate-500">
-            Already have an account?
-            <a routerLink="/login" class="text-blue-600 font-bold hover:underline ml-1">Sign in</a>
-          </div>
+          <p class="text-rose-200/90 leading-relaxed text-[11px] break-words">
+            {{ localError || authService.lastAuthError() }}
+          </p>
         </div>
       </div>
-    </div>
+
+      <form (submit)="onSubmit($event)" class="space-y-3">
+        <!-- Compact Role Selector Pill Row (Strictly Student, Recruiter, Alumni — No Admin) -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300 shrink-0">
+            I am a
+          </span>
+          <div class="grid grid-cols-3 gap-1.5 flex-1 min-w-[210px]">
+            <button
+              type="button"
+              (click)="selectedRole = 'student'"
+              [attr.aria-pressed]="selectedRole === 'student'"
+              class="py-1.5 px-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1"
+              [ngClass]="
+                selectedRole === 'student'
+                  ? 'border-cyan-400/60 bg-gradient-to-r from-cyan-500/30 to-blue-600/35 text-white shadow-[0_0_16px_rgba(6,182,212,0.28)]'
+                  : 'border-white/10 bg-slate-900/55 text-slate-300 hover:border-white/25 hover:text-white'
+              "
+            >
+              <span>Student</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="selectedRole = 'recruiter'"
+              [attr.aria-pressed]="selectedRole === 'recruiter'"
+              class="py-1.5 px-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1"
+              [ngClass]="
+                selectedRole === 'recruiter'
+                  ? 'border-cyan-400/60 bg-gradient-to-r from-cyan-500/30 to-blue-600/35 text-white shadow-[0_0_16px_rgba(6,182,212,0.28)]'
+                  : 'border-white/10 bg-slate-900/55 text-slate-300 hover:border-white/25 hover:text-white'
+              "
+            >
+              <span>Recruiter</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="selectedRole = 'alumni'"
+              [attr.aria-pressed]="selectedRole === 'alumni'"
+              class="py-1.5 px-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1"
+              [ngClass]="
+                selectedRole === 'alumni'
+                  ? 'border-cyan-400/60 bg-gradient-to-r from-cyan-500/30 to-blue-600/35 text-white shadow-[0_0_16px_rgba(6,182,212,0.28)]'
+                  : 'border-white/10 bg-slate-900/55 text-slate-300 hover:border-white/25 hover:text-white'
+              "
+            >
+              <span>Alumni</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Full Name & Username (2-column grid on sm+) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="reg-fullname" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+              Full Name
+            </label>
+            <div class="axiom-input-group">
+              <app-icon
+                name="user"
+                [size]="15"
+                class="axiom-input-icon absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center"
+              ></app-icon>
+              <input
+                id="reg-fullname"
+                type="text"
+                [(ngModel)]="fullName"
+                name="fullName"
+                required
+                placeholder="e.g. Rahul Sharma"
+                autocomplete="name"
+                class="axiom-auth-input"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="reg-username" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+              Username
+            </label>
+            <div class="axiom-input-group">
+              <app-icon
+                name="user"
+                [size]="15"
+                class="axiom-input-icon absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center"
+              ></app-icon>
+              <input
+                id="reg-username"
+                type="text"
+                [(ngModel)]="username"
+                name="username"
+                required
+                placeholder="e.g. rahul_sharma"
+                autocomplete="username"
+                class="axiom-auth-input"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Email Address -->
+        <div>
+          <label for="reg-email" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+            Email Address
+          </label>
+          <div class="axiom-input-group">
+            <app-icon
+              name="mail"
+              [size]="15"
+              class="axiom-input-icon absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center"
+            ></app-icon>
+            <input
+              id="reg-email"
+              type="email"
+              [(ngModel)]="email"
+              name="email"
+              required
+              placeholder="name@example.com or name@university.edu"
+              autocomplete="email"
+              class="axiom-auth-input"
+            />
+          </div>
+        </div>
+
+        <!-- Conditional Role-Specific Fields -->
+        <div *ngIf="selectedRole === 'student'" class="animate-fade-in-up">
+          <label for="reg-department" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+            Department / Branch
+          </label>
+          <div class="axiom-input-group">
+            <app-icon
+              name="graduation-cap"
+              [size]="15"
+              class="axiom-input-icon absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center"
+            ></app-icon>
+            <select
+              id="reg-department"
+              [(ngModel)]="department"
+              name="department"
+              class="axiom-auth-input cursor-pointer"
+            >
+              <option value="Computer Science & Engineering">Computer Science & Engineering</option>
+              <option value="Information Technology">Information Technology</option>
+              <option value="Artificial Intelligence & Data Science">Artificial Intelligence & Data Science</option>
+              <option value="Electronics & Communication">Electronics & Communication</option>
+              <option value="Electrical & Electronics">Electrical & Electronics</option>
+              <option value="Mechanical Engineering">Mechanical Engineering</option>
+            </select>
+          </div>
+        </div>
+
+        <div *ngIf="selectedRole === 'alumni'" class="animate-fade-in-up">
+          <label for="reg-alumni-company" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+            Current Company &amp; Designation
+          </label>
+          <div class="axiom-input-group">
+            <app-icon
+              name="briefcase"
+              [size]="15"
+              class="axiom-input-icon absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center"
+            ></app-icon>
+            <input
+              id="reg-alumni-company"
+              type="text"
+              [(ngModel)]="company"
+              name="company"
+              placeholder="e.g. Senior Software Engineer @ Microsoft"
+              class="axiom-auth-input"
+            />
+          </div>
+        </div>
+
+        <div *ngIf="selectedRole === 'recruiter'" class="animate-fade-in-up">
+          <label for="reg-recruiter-company" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+            Company / Organization Name
+          </label>
+          <div class="axiom-input-group">
+            <app-icon
+              name="building"
+              [size]="15"
+              class="axiom-input-icon absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center"
+            ></app-icon>
+            <input
+              id="reg-recruiter-company"
+              type="text"
+              [(ngModel)]="company"
+              name="company"
+              required
+              placeholder="e.g. Google India Pvt Ltd"
+              class="axiom-auth-input"
+            />
+          </div>
+        </div>
+
+        <!-- Password & Confirm Password -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="reg-password" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+              Password
+            </label>
+            <div class="axiom-input-group">
+              <app-icon
+                name="lock"
+                [size]="15"
+                class="axiom-input-icon absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center"
+              ></app-icon>
+              <input
+                id="reg-password"
+                [type]="showPassword ? 'text' : 'password'"
+                [(ngModel)]="password"
+                name="password"
+                required
+                placeholder="Min 8 characters"
+                autocomplete="new-password"
+                class="axiom-auth-input has-trailing-btn"
+              />
+              <button
+                type="button"
+                (click)="showPassword = !showPassword"
+                [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+                [title]="showPassword ? 'Hide password' : 'Show password'"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-300 transition-colors p-1 cursor-pointer"
+              >
+                <app-icon [name]="showPassword ? 'eye-off' : 'eye'" [size]="16"></app-icon>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="reg-confirm-password" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+              Confirm Password
+            </label>
+            <div class="axiom-input-group">
+              <app-icon
+                name="lock"
+                [size]="15"
+                class="axiom-input-icon absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center"
+              ></app-icon>
+              <input
+                id="reg-confirm-password"
+                [type]="showConfirmPassword ? 'text' : 'password'"
+                [(ngModel)]="confirmPassword"
+                name="confirmPassword"
+                required
+                placeholder="Repeat password"
+                autocomplete="new-password"
+                class="axiom-auth-input has-trailing-btn"
+              />
+              <button
+                type="button"
+                (click)="showConfirmPassword = !showConfirmPassword"
+                [attr.aria-label]="showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'"
+                [title]="showConfirmPassword ? 'Hide password' : 'Show password'"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-300 transition-colors p-1 cursor-pointer"
+              >
+                <app-icon [name]="showConfirmPassword ? 'eye-off' : 'eye'" [size]="16"></app-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4-Segment Animated Password Strength Bar -->
+        <div *ngIf="password.length > 0" class="space-y-1 pt-0.5 animate-fade-in-up">
+          <div class="grid grid-cols-4 gap-1.5">
+            <span
+              *ngFor="let seg of [1, 2, 3, 4]"
+              class="h-1 rounded-full transition-all duration-300"
+              [ngClass]="passwordStrengthScore >= seg ? passwordStrengthBarClass : 'bg-slate-800'"
+            ></span>
+          </div>
+          <div class="flex items-center justify-between text-[10.5px]">
+            <span class="text-slate-400">Use 8+ chars with upper, lower, number &amp; symbol</span>
+            <span class="font-semibold" [ngClass]="passwordStrengthTextClass">{{ passwordStrengthLabel }}</span>
+          </div>
+        </div>
+
+        <!-- Inline Password Mismatch Notice -->
+        <p
+          *ngIf="password && confirmPassword && password !== confirmPassword"
+          class="text-xs text-rose-400 font-semibold flex items-center gap-1.5 animate-fade-in-up"
+        >
+          <app-icon name="alert-triangle" [size]="14" customClass="text-rose-400 shrink-0"></app-icon>
+          <span>Passwords do not match</span>
+        </p>
+
+        <!-- Primary CTA -->
+        <button
+          type="submit"
+          [disabled]="authService.isLoading() || isSubmitting"
+          class="axiom-auth-btn mt-1"
+        >
+          <span
+            *ngIf="authService.isLoading() || isSubmitting"
+            class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"
+          ></span>
+          <span>
+            {{ (authService.isLoading() || isSubmitting) ? 'Creating account...' : 'Create AXIOM Account' }}
+          </span>
+        </button>
+      </form>
+
+      <!-- Quiet Login Footer Link -->
+      <div class="mt-4 pt-3.5 border-t border-white/10 text-center text-xs text-slate-400">
+        Already have an account?
+        <a routerLink="/login" class="text-cyan-400 hover:text-cyan-300 font-semibold ml-1 transition-colors">
+          Sign In
+        </a>
+      </div>
+    </app-axiom-auth-shell>
   `
 })
 export class RegisterComponent {
@@ -322,6 +367,56 @@ export class RegisterComponent {
   showConfirmPassword = false;
   isSubmitting = false;
   localError = '';
+
+  get passwordStrengthScore(): number {
+    const pwd = this.password || '';
+    if (!pwd) return 0;
+    let score = 0;
+    if (pwd.length >= 8) score++;
+    if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) score++;
+    if (/\d/.test(pwd)) score++;
+    if (/[^A-Za-z0-9]/.test(pwd)) score++;
+    return Math.max(1, score);
+  }
+
+  get passwordStrengthLabel(): string {
+    switch (this.passwordStrengthScore) {
+      case 4:
+        return 'Strong';
+      case 3:
+        return 'Good';
+      case 2:
+        return 'Fair';
+      default:
+        return 'Weak';
+    }
+  }
+
+  get passwordStrengthBarClass(): string {
+    switch (this.passwordStrengthScore) {
+      case 4:
+        return 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]';
+      case 3:
+        return 'bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.45)]';
+      case 2:
+        return 'bg-amber-400';
+      default:
+        return 'bg-rose-500';
+    }
+  }
+
+  get passwordStrengthTextClass(): string {
+    switch (this.passwordStrengthScore) {
+      case 4:
+        return 'text-emerald-400';
+      case 3:
+        return 'text-cyan-400';
+      case 2:
+        return 'text-amber-300';
+      default:
+        return 'text-rose-400';
+    }
+  }
 
   clearErrors() {
     this.localError = '';

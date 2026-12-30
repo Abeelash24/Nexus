@@ -683,4 +683,37 @@ export class AuthService {
   redirectByRole(role: UserRole) {
     this.router.navigate([this.getRoleDashboardRoute(role)]);
   }
+
+  async sendPasswordReset(email: string): Promise<{ ok: boolean; error?: string }> {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    if (!cleanEmail) {
+      return { ok: false, error: 'Please enter a valid email address.' };
+    }
+    if (!this.supabase.isConfigured || !this.supabase.auth) {
+      return { ok: false, error: 'Authentication service is not configured.' };
+    }
+    try {
+      const redirectTo =
+        typeof window !== 'undefined' && window.location?.origin
+          ? `${window.location.origin}/login`
+          : undefined;
+      const { error } = await this.withTimeout(
+        this.supabase.auth.resetPasswordForEmail(
+          cleanEmail,
+          redirectTo ? { redirectTo } : undefined
+        ),
+        15000,
+        'Password reset request timed out'
+      );
+      if (error) {
+        return { ok: false, error: this.formatAuthError(error, 'Could not send reset email.') };
+      }
+      return { ok: true };
+    } catch (err: any) {
+      return {
+        ok: false,
+        error: this.formatAuthError(err, 'Unable to send password reset link.')
+      };
+    }
+  }
 }
