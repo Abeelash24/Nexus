@@ -19,17 +19,51 @@ export interface Certification {
 }
 
 export interface ParsedResumeData {
+  headline?: string | null;
+  bio?: string | null;
   skills: string[];
   cgpa: number | null;
   phone: string | null;
+  department?: string | null;
+  graduationYear?: number | null;
+  githubUrl?: string | null;
+  linkedinUrl?: string | null;
+  portfolioUrl?: string | null;
   projects: Array<{
     id?: string;
     title: string;
     description: string;
     technologies?: string[];
   }>;
+  certifications?: Array<{
+    id?: string;
+    title: string;
+    issuer: string;
+    issueDate: string;
+    credentialUrl?: string;
+  }>;
+  experience?: string[];
+  achievements?: string[];
+  rawSummary?: string;
   filePath?: string;
   mergedSkills?: string[];
+}
+
+export type ResumeSyncListMode = 'merge' | 'replace';
+
+export interface ResumeProfileSyncRequest {
+  editedData: ParsedResumeData;
+  applyHeadlineBio: boolean;
+  applyPhone: boolean;
+  applyLinks: boolean;
+  applyEducation: boolean;
+  applySkills: boolean;
+  skillsMode: ResumeSyncListMode;
+  applyProjects: boolean;
+  projectsMode: ResumeSyncListMode;
+  applyCertifications: boolean;
+  certificationsMode: ResumeSyncListMode;
+  applyExperienceAchievements: boolean;
 }
 
 export interface Student {
@@ -59,6 +93,10 @@ export interface Student {
   portfolioUrl: string;
   resumeUrl: string;
   resumeFileName?: string;
+  resumeFileSize?: number;
+  resumeMimeType?: string;
+  resumeUpdatedAt?: string;
+  resumeAnalysis?: any;
   placementStatus: PlacementStatus;
   placedCompany?: string;
   placedPackage?: string;

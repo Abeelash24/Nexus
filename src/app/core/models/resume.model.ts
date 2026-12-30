@@ -1,3 +1,5 @@
+import { ParsedResumeData } from './student.model';
+
 export interface ResumeAnalysisScore {
   overallScore: number; // 0 - 100
   atsReadinessScore: number; // 0 - 100
@@ -19,12 +21,18 @@ export interface ResumeGapItem {
 export interface ResumeAnalysisReport {
   studentId: string;
   fileName: string;
+  fileSize?: number;
+  mimeType?: string;
   targetCompany?: string;
   targetRole?: string;
+  targetJobId?: string;
   scores: ResumeAnalysisScore;
   foundKeywords: string[];
   missingKeywords: string[];
   gaps: ResumeGapItem[];
   positives: string[];
+  parsedData?: ParsedResumeData;
+  parseStatus?: 'parsed' | 'partial' | 'failed';
+  parseError?: string;
   analyzedAt: string;
 }

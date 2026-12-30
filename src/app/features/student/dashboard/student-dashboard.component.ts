@@ -72,6 +72,12 @@ import { StatusTimelineComponent } from '../../../shared/ui/status-timeline.comp
               Explore Drives
             </a>
             <a
+              routerLink="/student/resume-analyzer"
+              class="px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs sm:text-sm border border-white/25 backdrop-blur-md transition-all duration-150 active:scale-[0.98]"
+            >
+              Resume Analyzer
+            </a>
+            <a
               routerLink="/student/profile"
               class="px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-xs sm:text-sm border border-white/25 backdrop-blur-md transition-all duration-150 active:scale-[0.98]"
             >

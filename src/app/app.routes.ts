@@ -58,6 +58,10 @@ export const routes: Routes = [
             loadComponent: () => import('./features/student/profile/student-profile.component').then(m => m.StudentProfileComponent)
           },
           {
+            path: 'resume-analyzer',
+            loadComponent: () => import('./features/student/resume-analyzer/resume-analyzer.component').then(m => m.ResumeAnalyzerComponent)
+          },
+          {
             path: 'jobs',
             loadComponent: () => import('./features/jobs/job-list/job-list.component').then(m => m.JobListComponent)
           },

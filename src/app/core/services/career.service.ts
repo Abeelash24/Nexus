@@ -259,35 +259,68 @@ export class CareerService {
   }
 
   /**
-   * Resume Analyzer comparing actual student data and resume against hiring standards.
+   * Live Resume Analyzer comparing real student & parsed resume data against hiring standards.
    */
-  analyzeResume(student: Student, targetJob?: Job): ResumeAnalysisReport {
-    const studentSkills = student.skills || [];
-    const studentSkillsLower = studentSkills.map(s => s.toLowerCase().trim());
-    const targetSkills = targetJob ? targetJob.requiredSkills : ['Java', 'Python', 'SQL', 'Data Structures', 'Docker', 'System Design'];
+  analyzeResume(student: Student, targetJob?: Job, parsedData?: any): ResumeAnalysisReport {
+    const profileSkills = Array.isArray(student.skills) ? student.skills : [];
+    const parsedSkills: string[] = Array.isArray(parsedData?.skills) ? parsedData.skills : [];
+    const skillMap = new Map<string, string>();
+    for (const s of [...profileSkills, ...parsedSkills]) {
+      const clean = typeof s === 'string' ? s.trim() : '';
+      if (clean) skillMap.set(clean.toLowerCase(), clean);
+    }
+    const combinedSkills = Array.from(skillMap.values());
+    const combinedSkillsLower = combinedSkills.map(s => s.toLowerCase());
 
-    const foundKeywords = studentSkills;
-    const missingKeywords = targetSkills.filter(t => !studentSkillsLower.includes(t.toLowerCase().trim()));
+    const defaultDomainSkills = ['Data Structures', 'Algorithms', 'SQL', 'Git', 'REST API', 'Problem Solving'];
+    const targetSkills = targetJob?.requiredSkills?.length ? targetJob.requiredSkills : defaultDomainSkills;
 
-    const hasProjects = (student.projects || []).length > 0;
-    const hasCerts = (student.certifications || []).length > 0;
-    const hasGithub = !!student.githubUrl;
-    const hasLinkedin = !!student.linkedinUrl;
-
-    let atsReadiness = 90;
-    let skillsComp = Math.round((foundKeywords.length / (foundKeywords.length + missingKeywords.length || 1)) * 100);
-    let projectEvidence = hasProjects ? 95 : 50;
-    let structureContact = hasGithub && hasLinkedin ? 100 : 75;
-
-    const overall = Math.round(
-      (atsReadiness * 0.3) +
-      (skillsComp * 0.3) +
-      (projectEvidence * 0.25) +
-      (structureContact * 0.15)
+    const foundKeywords = targetSkills.filter(req =>
+      combinedSkillsLower.some(sk => sk === req.toLowerCase().trim() || sk.includes(req.toLowerCase().trim()))
+    );
+    const missingKeywords = targetSkills.filter(
+      req => !combinedSkillsLower.some(sk => sk === req.toLowerCase().trim() || sk.includes(req.toLowerCase().trim()))
     );
 
+    const hasUploadedResume = Boolean(student.resumeUrl || student.resumeFileName);
+    const combinedProjectsCount = Math.max(
+      (student.projects || []).length,
+      Array.isArray(parsedData?.projects) ? parsedData.projects.length : 0
+    );
+    const combinedCertsCount = Math.max(
+      (student.certifications || []).length,
+      Array.isArray(parsedData?.certifications) ? parsedData.certifications.length : 0
+    );
+    const hasGithub = Boolean(student.githubUrl || parsedData?.githubUrl);
+    const hasLinkedin = Boolean(student.linkedinUrl || parsedData?.linkedinUrl);
+    const hasPhone = Boolean(student.phone || parsedData?.phone);
+    const effectiveCgpa = Number(parsedData?.cgpa ?? student.cgpa ?? 0);
+
+    const atsReadiness = hasUploadedResume
+      ? Math.min(100, 60 + (combinedSkills.length >= 4 ? 15 : combinedSkills.length * 3) + (combinedProjectsCount > 0 ? 15 : 0) + (hasPhone ? 10 : 0))
+      : 0;
+
+    const skillsComp = targetSkills.length > 0
+      ? Math.round((foundKeywords.length / targetSkills.length) * 100)
+      : Math.min(100, combinedSkills.length * 15);
+
+    const projectEvidence = combinedProjectsCount >= 2 ? 95 : combinedProjectsCount === 1 ? 75 : 25;
+    const structureContact = Math.min(
+      100,
+      (hasUploadedResume ? 40 : 0) + (hasPhone ? 20 : 0) + (hasGithub ? 20 : 0) + (hasLinkedin ? 20 : 0)
+    );
+
+    const overall = hasUploadedResume
+      ? Math.round(
+          atsReadiness * 0.3 +
+          skillsComp * 0.3 +
+          projectEvidence * 0.25 +
+          structureContact * 0.15
+        )
+      : 0;
+
     const scores: ResumeAnalysisScore = {
-      overallScore: Math.min(100, overall),
+      overallScore: Math.min(100, Math.max(0, overall)),
       atsReadinessScore: atsReadiness,
       skillsCompleteness: skillsComp,
       projectEvidenceScore: projectEvidence,
@@ -297,52 +330,87 @@ export class CareerService {
     };
 
     const gaps: ResumeGapItem[] = [];
+    if (!hasUploadedResume) {
+      gaps.push({
+        category: 'Format / ATS',
+        severity: 'Critical',
+        title: 'No Verified Resume Uploaded',
+        description: 'Upload a machine-readable PDF or DOCX resume to unlock live ATS scoring and recruiter downloads.',
+        actionableStep: 'Upload your resume above to generate keyword matching and profile sync.'
+      });
+    }
+
     if (missingKeywords.length > 0) {
       gaps.push({
         category: 'Required Skill',
         severity: 'Critical',
-        title: `Missing Target Skill: ${missingKeywords[0]}`,
-        description: `Your target company explicitly lists ${missingKeywords[0]} in the mandatory requirements.`,
-        actionableStep: `Build a mini-project or complete code sandbox assessment in ${missingKeywords[0]} and add it to your profile skills.`
+        title: `Missing Target Keywords: ${missingKeywords.slice(0, 3).join(', ')}`,
+        description: `${targetJob ? targetJob.companyName : 'Industry benchmarks'} expect proficiency in ${missingKeywords.slice(0, 3).join(', ')}.`,
+        actionableStep: `Build hands-on proof or add verified skills (${missingKeywords.slice(0, 2).join(', ')}) to your profile.`
       });
     }
 
-    if (!hasCerts) {
-      gaps.push({
-        category: 'Certification',
-        severity: 'Recommended',
-        title: 'Add Industry-Recognized Cloud / Developer Credential',
-        description: 'Certifications from AWS, Google Cloud, or Microsoft increase recruiter resume-scoring weight.',
-        actionableStep: 'Upload your verified certificate link in the Licenses & Certifications section.'
-      });
-    }
-
-    if (!hasGithub) {
+    if (combinedProjectsCount === 0) {
       gaps.push({
         category: 'Project Evidence',
         severity: 'Recommended',
-        title: 'Attach Verified GitHub Profile URL',
-        description: 'Recruiters inspect public repositories for clean git commit hygiene and readable code structure.',
-        actionableStep: 'Add your active GitHub profile URL in your basic information tab.'
+        title: 'Add Technical Projects with Architecture Details',
+        description: 'Resumes with 2+ quantified engineering projects pass initial technical screening at higher rates.',
+        actionableStep: 'Include measurable project outcomes and tech stacks in your resume or profile.'
       });
     }
 
-    const positives: string[] = [
-      'Clean ATS-compliant layout with standard headings (Education, Skills, Projects, Experience).',
-      `Verified CGPA of ${student.cgpa} clearly highlighted in academic summary.`,
-      `Includes ${student.projects?.length || 2} verified technical projects with live architecture details.`
-    ];
+    if (combinedCertsCount === 0) {
+      gaps.push({
+        category: 'Certification',
+        severity: 'Good to Have',
+        title: 'Add Industry Credentials',
+        description: 'Verified cloud, language, or domain certifications strengthen recruiter confidence.',
+        actionableStep: 'Sync or log relevant credentials in Certifications.'
+      });
+    }
+
+    if (!hasGithub || !hasLinkedin) {
+      gaps.push({
+        category: 'Structure & Contact' as any,
+        severity: 'Recommended',
+        title: !hasGithub ? 'Attach GitHub Profile URL' : 'Attach LinkedIn Profile URL',
+        description: 'Direct engineering links improve recruiter verification speed.',
+        actionableStep: 'Add your GitHub and LinkedIn links in Profile or via Resume Sync.'
+      });
+    }
+
+    const positives: string[] = [];
+    if (hasUploadedResume) {
+      positives.push(`Active resume indexed (${student.resumeFileName || 'Stored Document'}) for campus drive applications.`);
+    }
+    if (effectiveCgpa > 0) {
+      positives.push(`Academic score of ${effectiveCgpa.toFixed(2)} CGPA ready for eligibility screening.`);
+    }
+    if (combinedSkills.length > 0) {
+      positives.push(`${combinedSkills.length} technical skills identified across resume and profile.`);
+    }
+    if (combinedProjectsCount > 0) {
+      positives.push(`${combinedProjectsCount} technical ${combinedProjectsCount === 1 ? 'project' : 'projects'} documented for technical rounds.`);
+    }
+    if (foundKeywords.length > 0) {
+      positives.push(`Matches ${foundKeywords.length} of ${targetSkills.length} target keywords${targetJob ? ` for ${targetJob.companyName}` : ''}.`);
+    }
 
     return {
       studentId: student.id,
-      fileName: student.resumeFileName || 'Rahul_Sharma_Resume.pdf',
-      targetCompany: targetJob?.companyName || 'Google / Tier-1 Tech',
-      targetRole: targetJob?.title || 'Software Development Engineer',
+      fileName: student.resumeFileName || '',
+      fileSize: student.resumeFileSize,
+      mimeType: student.resumeMimeType,
+      targetCompany: targetJob?.companyName || student.preferredDomain || 'Target Role Benchmark',
+      targetRole: targetJob?.title || student.preferredDomain || 'Software & Engineering Roles',
+      targetJobId: targetJob?.id,
       scores,
       foundKeywords,
       missingKeywords,
       gaps,
       positives,
+      parsedData,
       analyzedAt: new Date().toISOString()
     };
   }
