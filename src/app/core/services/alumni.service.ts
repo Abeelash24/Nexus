@@ -1,4 +1,4 @@
-import { Injectable, signal, computed, inject, OnDestroy } from '@angular/core';
+import { Injectable, signal, computed, inject, effect, OnDestroy } from '@angular/core';
 import {
   Alumni,
   AlumniConnection,
@@ -33,6 +33,7 @@ export class AlumniService implements OnDestroy {
   isLoading = signal<boolean>(false);
   private realtimeConnectionChannel: any = null;
   private broadcastChannel: BroadcastChannel | null = null;
+  private activeUserId: string | null = null;
 
   alumni = computed(() => this.alumniSignal());
   activeAlumni = computed(() => this.alumniSignal().filter(a => a.isActive !== false));
@@ -214,15 +215,42 @@ export class AlumniService implements OnDestroy {
 
   constructor() {
     this.initBroadcastChannel();
-    this.initAlumniSystem();
+    effect(() => {
+      const user = this.authService.currentUser();
+      if (user) {
+        if (user.id !== this.activeUserId) {
+          this.activeUserId = user.id;
+          void this.initAlumniSystem();
+        }
+      } else {
+        this.teardownRealtimeConnections();
+        if (this.activeUserId !== null) {
+          this.activeUserId = null;
+          this.alumniSignal.set([]);
+          this.connectionsSignal.set([]);
+          this.menteesSignal.set([]);
+          try {
+            localStorage.removeItem(this.LOCAL_STORAGE_KEY);
+            localStorage.removeItem(this.CONNECTIONS_STORAGE_KEY);
+          } catch {
+            // ignore
+          }
+        }
+      }
+    });
   }
 
   ngOnDestroy() {
-    if (this.realtimeConnectionChannel) {
-      this.realtimeConnectionChannel.unsubscribe();
-    }
+    this.teardownRealtimeConnections();
     if (this.broadcastChannel) {
       this.broadcastChannel.close();
+    }
+  }
+
+  private teardownRealtimeConnections() {
+    if (this.realtimeConnectionChannel) {
+      this.supabase.unsubscribe(this.realtimeConnectionChannel);
+      this.realtimeConnectionChannel = null;
     }
   }
 
@@ -323,6 +351,7 @@ export class AlumniService implements OnDestroy {
   }
 
   private setupRealtimeConnections() {
+    this.teardownRealtimeConnections();
     if (!this.supabase.client) return;
 
     this.realtimeConnectionChannel = this.supabase.subscribeToChanges('connections', (payload) => {

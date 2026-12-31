@@ -161,7 +161,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
               <!-- Header: Company & Stage Badge -->
               <div class="flex items-start justify-between gap-3 mb-4">
                 <div class="flex items-center gap-3 min-w-0">
-                  <img [src]="drive.companyLogo" class="w-12 h-12 rounded-2xl object-cover border border-slate-100 shadow-xs shrink-0" />
+                  <img [src]="drive.companyLogo" [alt]="drive.companyName || 'Company logo'" class="w-12 h-12 rounded-2xl object-cover border border-slate-100 shadow-xs shrink-0" />
                   <div class="min-w-0">
                     <h3 class="text-base font-bold text-slate-900 line-clamp-1">{{ drive.title }}</h3>
                     <p class="text-xs font-semibold text-slate-500">{{ drive.companyName }} • {{ drive.roleDesignation }}</p>
@@ -306,7 +306,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
                 <tr *ngFor="let job of filteredJobs()" class="hover:bg-slate-50/50 transition-colors">
                   <td class="py-4 px-6">
                     <div class="flex items-center gap-3">
-                      <img [src]="job.companyLogo" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0" />
+                      <img [src]="job.companyLogo" [alt]="job.companyName || 'Company logo'" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0" />
                       <div>
                         <h4 class="text-xs font-bold text-slate-900">{{ job.title }}</h4>
                         <p class="text-[11px] text-slate-500">{{ job.companyName }} • {{ job.location }}</p>
@@ -465,7 +465,7 @@ import { BadgeComponent } from '../../../shared/ui/badge.component';
         <!-- Modal Header -->
         <div class="flex items-start justify-between pb-4 border-b border-slate-100">
           <div class="flex items-center gap-3">
-            <img [src]="selectedDrive()!.companyLogo" class="w-12 h-12 rounded-2xl object-cover border border-slate-200" />
+            <img [src]="selectedDrive()!.companyLogo" [alt]="selectedDrive()!.companyName || 'Company logo'" class="w-12 h-12 rounded-2xl object-cover border border-slate-200" />
             <div>
               <h3 class="text-lg font-bold text-slate-900">{{ selectedDrive()!.title }}</h3>
               <p class="text-xs text-slate-500 font-semibold">{{ selectedDrive()!.companyName }} • {{ selectedDrive()!.salaryCtc }} • {{ selectedDrive()!.mode }}</p>

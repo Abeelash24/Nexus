@@ -108,7 +108,7 @@ import { IconComponent } from '../../shared/icons/icon.component';
             </div>
 
             <div class="flex items-center gap-2 mb-1.5" *ngIf="evt.companyName">
-              <img *ngIf="evt.companyLogo" [src]="evt.companyLogo" class="w-6 h-6 rounded-md object-cover border border-slate-200" />
+              <img *ngIf="evt.companyLogo" [src]="evt.companyLogo" [alt]="evt.companyName || 'Company logo'" class="w-6 h-6 rounded-md object-cover border border-slate-200" />
               <span class="text-xs font-bold text-slate-600">{{ evt.companyName }}</span>
             </div>
 

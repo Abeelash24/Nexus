@@ -1,5 +1,6 @@
 <app-axiom-intro-splash></app-axiom-intro-splash>
 <router-outlet></router-outlet>
+<app-confirm-dialog></app-confirm-dialog>
 @defer (when authService.isAuthenticated()) {
   <app-ai-copilot-widget></app-ai-copilot-widget>
 }

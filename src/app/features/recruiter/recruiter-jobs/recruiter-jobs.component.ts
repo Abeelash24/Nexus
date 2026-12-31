@@ -6,6 +6,7 @@ import { RecruiterService } from '../../../core/services/recruiter.service';
 import { Job } from '../../../core/models/job.model';
 import { IconComponent } from '../../../shared/icons/icon.component';
 import { ToastService } from '../../../core/services/toast.service';
+import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 
 @Component({
   selector: 'app-recruiter-jobs',
@@ -338,6 +339,7 @@ import { ToastService } from '../../../core/services/toast.service';
 export class RecruiterJobsComponent implements OnInit {
   recruiterService = inject(RecruiterService);
   toast = inject(ToastService);
+  private confirmDialog = inject(ConfirmDialogService);
 
   showModal = signal(false);
   isEditing = signal(false);
@@ -449,7 +451,14 @@ export class RecruiterJobsComponent implements OnInit {
   }
 
   async confirmDeleteJob(job: Job): Promise<void> {
-    if (confirm(`Are you sure you want to delete "${job.title}"? This cannot be undone.`)) {
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Delete Job Opening?',
+      message: `Are you sure you want to delete "${job.title}"? This cannot be undone.`,
+      confirmText: 'Delete Job',
+      cancelText: 'Cancel',
+      variant: 'danger'
+    });
+    if (confirmed) {
       try {
         await this.recruiterService.deleteRecruiterJob(job.id);
       } catch (err: any) {

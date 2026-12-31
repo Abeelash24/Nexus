@@ -520,7 +520,7 @@ export class AuthService {
       const targetEmail = this.resolveTargetLoginEmail(identifier);
 
       // 1. Authenticate strictly through Supabase Auth GoTrue (with timeout guard)
-      const { data, error } = await this.withTimeout(
+      let { data, error } = await this.withTimeout(
         this.supabase.auth.signInWithPassword({
           email: targetEmail,
           password: pwd
@@ -528,6 +528,41 @@ export class AuthService {
         15000,
         'Authentication request timed out'
       );
+
+      // Single fallback for accounts created with an external email when signing in by username
+      if (
+        (error || !data.session || !data.user) &&
+        !identifier.includes('@') &&
+        !isAdmin &&
+        !/failed to fetch|err_name_not_resolved|network|timed out|load failed/i.test(error?.message || '')
+      ) {
+        const client = this.supabase.getClient();
+        if (client) {
+          try {
+            const { data: rpcRows } = await this.withTimeout(
+              Promise.resolve(client.rpc('resolve_user_for_login', { p_identifier: identifier })),
+              8000,
+              'Username lookup timed out'
+            );
+            const matchedRow = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
+            const resolvedEmail = (matchedRow?.email || '').trim().toLowerCase();
+            if (resolvedEmail && resolvedEmail !== targetEmail.toLowerCase()) {
+              const retryResult = await this.withTimeout(
+                this.supabase.auth.signInWithPassword({
+                  email: resolvedEmail,
+                  password: pwd
+                }),
+                15000,
+                'Authentication request timed out'
+              );
+              data = retryResult.data;
+              error = retryResult.error;
+            }
+          } catch (lookupErr) {
+            console.warn('Secondary username lookup skipped:', lookupErr);
+          }
+        }
+      }
 
       if (error || !data.session || !data.user) {
         const errMsg = this.formatAuthError(error, 'Invalid email or password.');

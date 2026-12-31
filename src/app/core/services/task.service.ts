@@ -1,4 +1,4 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
+import { Injectable, signal, computed, inject, effect, OnDestroy } from '@angular/core';
 import { 
   StudentTask, 
   TaskStatus, 
@@ -13,24 +13,58 @@ import { Application } from '../models/application.model';
 import { Job } from '../models/job.model';
 import { SupabaseService } from './supabase.service';
 import { ToastService } from './toast.service';
+import { AuthService } from './auth.service';
 
 @Injectable({
   providedIn: 'root'
 })
-export class TaskService {
+export class TaskService implements OnDestroy {
   private supabase = inject(SupabaseService);
   private toast = inject(ToastService);
+  private authService = inject(AuthService);
 
   private readonly LOCAL_STORAGE_KEY = 'careernexus_student_tasks_cache';
 
   private tasksSignal = signal<StudentTask[]>(this.loadInitialTasks());
+  private realtimeChannel: any = null;
+  private activeUserId: string | null = null;
   isLoading = signal<boolean>(false);
 
   tasks = computed(() => this.tasksSignal());
 
   constructor() {
-    this.fetchTasksFromDatabase();
-    this.initRealtimeSubscription();
+    effect(() => {
+      const user = this.authService.currentUser();
+      if (user) {
+        if (user.id !== this.activeUserId) {
+          this.activeUserId = user.id;
+          void this.fetchTasksFromDatabase();
+          this.initRealtimeSubscription();
+        }
+      } else {
+        this.teardownRealtimeSubscription();
+        if (this.activeUserId !== null) {
+          this.activeUserId = null;
+          this.tasksSignal.set([]);
+          try {
+            localStorage.removeItem(this.LOCAL_STORAGE_KEY);
+          } catch {
+            // ignore
+          }
+        }
+      }
+    });
+  }
+
+  ngOnDestroy() {
+    this.teardownRealtimeSubscription();
+  }
+
+  private teardownRealtimeSubscription() {
+    if (this.realtimeChannel) {
+      this.supabase.unsubscribe(this.realtimeChannel);
+      this.realtimeChannel = null;
+    }
   }
 
   private loadInitialTasks(): StudentTask[] {
@@ -85,8 +119,9 @@ export class TaskService {
   }
 
   private initRealtimeSubscription() {
+    this.teardownRealtimeSubscription();
     if (!this.supabase.isConfigured) return;
-    this.supabase.subscribeToChanges('tasks', (payload) => {
+    this.realtimeChannel = this.supabase.subscribeToChanges('tasks', (payload) => {
       if (payload.eventType === 'INSERT') {
         const newTask = this.mapDbRowToTask(payload.new);
         this.tasksSignal.update(list => [newTask, ...list.filter(t => t.id !== newTask.id)]);

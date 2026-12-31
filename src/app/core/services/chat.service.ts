@@ -255,7 +255,9 @@ export class ChatService implements OnDestroy {
             }
           }
         }
-      } catch {}
+      } catch (err) {
+        console.warn('ChatService: failed to load student mentorship conversations', err);
+      }
 
       // Build isolated conversation per approved mentor
       for (const [mentorId, info] of acceptedMentorsMap.entries()) {
@@ -290,7 +292,9 @@ export class ChatService implements OnDestroy {
               .eq('is_read', false);
 
             unreadCount = count || 0;
-          } catch {}
+          } catch (err) {
+            console.warn('ChatService: failed to load conversation preview', err);
+          }
         }
 
         loadedList.push({
@@ -367,7 +371,9 @@ export class ChatService implements OnDestroy {
             }
           }
         }
-      } catch {}
+      } catch (err) {
+        console.warn('ChatService: failed to load alumni mentee conversations', err);
+      }
 
       // Build isolated conversation per approved student
       for (const [studentId, info] of acceptedStudentsMap.entries()) {
@@ -402,7 +408,9 @@ export class ChatService implements OnDestroy {
               .eq('is_read', false);
 
             unreadCount = count || 0;
-          } catch {}
+          } catch (err) {
+            console.warn('ChatService: failed to load conversation preview', err);
+          }
         }
 
         loadedList.push({
@@ -452,7 +460,9 @@ export class ChatService implements OnDestroy {
               });
             }
           }
-        } catch {}
+        } catch (err) {
+          console.warn('ChatService: failed to load recruiter candidate threads', err);
+        }
       }
     } else {
       // Admin: Operational overview
@@ -480,7 +490,9 @@ export class ChatService implements OnDestroy {
               });
             }
           }
-        } catch {}
+        } catch (err) {
+          console.warn('ChatService: failed to load admin conversations', err);
+        }
       }
     }
 
@@ -781,7 +793,9 @@ export class ChatService implements OnDestroy {
             referenceType: 'mentorship_message',
             referenceId: convId
           });
-        } catch {}
+        } catch (err) {
+          console.warn('ChatService: failed to dispatch message notification', err);
+        }
       }, 300);
     }
   }

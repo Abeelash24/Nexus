@@ -10,6 +10,7 @@ import { TaskService } from '../../../core/services/task.service';
 import { CsvImportService, CsvParseResult } from '../../../core/services/csv-import.service';
 import { AuditLogService } from '../../../core/services/audit-log.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 import { Student, PlacementStatus } from '../../../core/models/student.model';
 import { Alumni } from '../../../core/models/alumni.model';
 import { Router } from '@angular/router';
@@ -306,6 +307,7 @@ type AdminTab = 'users' | 'students' | 'alumni' | 'import' | 'departments' | 'ba
                     <div class="flex items-center gap-3">
                       <img
                         [src]="u.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'"
+                        [alt]="u.fullName || 'User avatar'"
                         class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0"
                       />
                       <div class="min-w-0">
@@ -519,7 +521,7 @@ type AdminTab = 'users' | 'students' | 'alumni' | 'import' | 'departments' | 'ba
                   <!-- Student Avatar & Name -->
                   <td class="py-4 px-4 sm:px-6">
                     <div class="flex items-center gap-3">
-                      <img [src]="s.profilePhoto" class="w-10 h-10 rounded-2xl object-cover border border-slate-200 shrink-0" />
+                      <img [src]="s.profilePhoto" [alt]="s.fullName || 'Student avatar'" class="w-10 h-10 rounded-2xl object-cover border border-slate-200 shrink-0" />
                       <div class="min-w-0">
                         <div class="font-bold text-slate-900 truncate flex items-center gap-1.5">
                           <span>{{ s.fullName }}</span>
@@ -713,7 +715,7 @@ type AdminTab = 'users' | 'students' | 'alumni' | 'import' | 'departments' | 'ba
                 >
                   <td class="py-4 px-4 sm:px-6">
                     <div class="flex items-center gap-3">
-                      <img [src]="a.profilePhoto" class="w-10 h-10 rounded-2xl object-cover border border-slate-200 shrink-0" />
+                      <img [src]="a.profilePhoto" [alt]="a.fullName || 'Alumni avatar'" class="w-10 h-10 rounded-2xl object-cover border border-slate-200 shrink-0" />
                       <div class="min-w-0">
                         <div class="font-bold text-slate-900 truncate">{{ a.fullName }}</div>
                         <div class="text-[11px] text-slate-500 truncate">{{ a.email }}</div>
@@ -1565,7 +1567,7 @@ type AdminTab = 'users' | 'students' | 'alumni' | 'import' | 'departments' | 'ba
                     >
                       <td class="py-3 px-4">
                         <div class="flex items-center gap-2.5">
-                          <img [src]="s.profilePhoto" class="w-8 h-8 rounded-full object-cover border border-slate-200" />
+                          <img [src]="s.profilePhoto" [alt]="s.fullName || 'Student avatar'" class="w-8 h-8 rounded-full object-cover border border-slate-200" />
                           <div>
                             <div class="font-bold text-slate-900">{{ s.fullName }}</div>
                             <div class="text-[11px] text-slate-400">{{ s.email }}</div>
@@ -1892,7 +1894,7 @@ type AdminTab = 'users' | 'students' | 'alumni' | 'import' | 'departments' | 'ba
               >
                 <div class="flex items-start justify-between gap-2">
                   <div class="flex items-center gap-2.5">
-                    <img [src]="al.profilePhoto" class="w-10 h-10 rounded-full object-cover border border-slate-200" />
+                    <img [src]="al.profilePhoto" [alt]="al.fullName || 'Alumni avatar'" class="w-10 h-10 rounded-full object-cover border border-slate-200" />
                     <div>
                       <h4 class="text-sm font-bold text-slate-900">{{ al.fullName }}</h4>
                       <p class="text-xs font-semibold text-purple-700">{{ al.designation }}</p>
@@ -2490,7 +2492,7 @@ type AdminTab = 'users' | 'students' | 'alumni' | 'import' | 'departments' | 'ba
         <div class="w-full max-w-xl bg-white h-full shadow-2xl p-6 sm:p-8 overflow-y-auto space-y-6 animate-in slide-in-from-right duration-300 custom-scrollbar">
           <div class="flex items-center justify-between pb-4 border-b border-slate-100">
             <div class="flex items-center gap-3">
-              <img [src]="inspectingStudent.profilePhoto" class="w-12 h-12 rounded-2xl object-cover border border-slate-200" />
+              <img [src]="inspectingStudent.profilePhoto" [alt]="inspectingStudent.fullName || 'Student avatar'" class="w-12 h-12 rounded-2xl object-cover border border-slate-200" />
               <div>
                 <h3 class="text-base font-bold text-slate-900">{{ inspectingStudent.fullName }}</h3>
                 <p class="text-xs text-slate-500 font-mono">{{ inspectingStudent.rollNumber }} • {{ inspectingStudent.department }}</p>
@@ -3153,6 +3155,7 @@ type AdminTab = 'users' | 'students' | 'alumni' | 'import' | 'departments' | 'ba
             <div class="flex items-center gap-3">
               <img
                 [src]="editingUser.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'"
+                [alt]="editingUser.fullName || 'User avatar'"
                 class="w-10 h-10 rounded-full object-cover border border-slate-200"
               />
               <div>
@@ -3641,6 +3644,7 @@ export class AdminUsersComponent implements OnInit {
   jobService = inject(JobService);
   taskService = inject(TaskService);
   toast = inject(ToastService);
+  confirmDialog = inject(ConfirmDialogService);
 
   readonly Math = Math;
 
@@ -3750,7 +3754,14 @@ export class AdminUsersComponent implements OnInit {
       return;
     }
 
-    if (confirm(`Are you sure you want to ${actionText.toLowerCase()} ${user.fullName}'s account? All existing application history and tasks are preserved.`)) {
+    const confirmed = await this.confirmDialog.confirm({
+      title: `${actionText} User Account?`,
+      message: `Are you sure you want to ${actionText.toLowerCase()} ${user.fullName}'s account? All existing application history and tasks are preserved.`,
+      confirmText: actionText,
+      cancelText: 'Cancel',
+      variant: targetStatus ? 'primary' : 'danger'
+    });
+    if (confirmed) {
       await this.adminUserService.toggleUserStatus(user.id, targetStatus, `Admin ${actionText.toLowerCase()}d user.`);
       this.adminUserService.users.update(list => list.map(u => u.id === user.id ? { ...u, isActive: targetStatus, status: targetStatus ? 'active' : 'deactivated' } : u));
     }
@@ -4193,7 +4204,14 @@ Login Portal: ${loginOrigin}/login`;
       ? `Reactivate ${name}'s account?`
       : `Deactivate ${name}'s account? Historical placement records and applications will be preserved.`;
 
-    if (!confirm(confirmMsg)) return;
+    const confirmed = await this.confirmDialog.confirm({
+      title: nextActive ? 'Reactivate User Account?' : 'Deactivate User Account?',
+      message: confirmMsg,
+      confirmText: nextActive ? 'Reactivate' : 'Deactivate',
+      cancelText: 'Cancel',
+      variant: nextActive ? 'primary' : 'danger'
+    });
+    if (!confirmed) return;
 
     await this.adminUserService.toggleUserStatus(userId, nextActive, nextActive ? 'Administrative reactivate' : 'Administrative deactivate');
   }
@@ -4625,7 +4643,14 @@ Login Portal: ${loginOrigin}/login`;
   }
 
   async deleteSubject(subId: string) {
-    if (!confirm('Are you sure you want to remove this course and all its syllabus units?')) return;
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Remove Course?',
+      message: 'Are you sure you want to remove this course and all its syllabus units?',
+      confirmText: 'Remove Course',
+      cancelText: 'Cancel',
+      variant: 'danger'
+    });
+    if (!confirmed) return;
     try {
       await this.orgService.deleteSubject(subId);
       if (this.viewingSubject?.id === subId) {
@@ -4702,7 +4727,14 @@ Login Portal: ${loginOrigin}/login`;
   }
 
   async deleteUnit(subjectId: string, unitId: string) {
-    if (!confirm('Are you sure you want to remove this syllabus unit?')) return;
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Remove Syllabus Unit?',
+      message: 'Are you sure you want to remove this syllabus unit?',
+      confirmText: 'Remove Unit',
+      cancelText: 'Cancel',
+      variant: 'danger'
+    });
+    if (!confirmed) return;
     try {
       await this.orgService.deleteSyllabusUnit(subjectId, unitId);
       if (this.viewingSubject && this.viewingSubject.id === subjectId) {
@@ -4775,7 +4807,14 @@ Login Portal: ${loginOrigin}/login`;
   }
 
   async deleteProgram(progId: string) {
-    if (!confirm('Are you sure you want to remove this degree program and its associated curriculum?')) return;
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Remove Degree Program?',
+      message: 'Are you sure you want to remove this degree program and its associated curriculum?',
+      confirmText: 'Remove Program',
+      cancelText: 'Cancel',
+      variant: 'danger'
+    });
+    if (!confirmed) return;
     try {
       await this.orgService.deleteProgram(progId);
       if (this.selectedProgram()?.id === progId) {

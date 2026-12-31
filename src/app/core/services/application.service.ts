@@ -1,4 +1,4 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
+import { Injectable, signal, computed, inject, effect, OnDestroy } from '@angular/core';
 import { Application, ApplicationStatus, ApplicationTimelineEvent } from '../models/application.model';
 import { StudentService } from './student.service';
 import { JobService } from './job.service';
@@ -10,7 +10,7 @@ import { AuthService } from './auth.service';
 @Injectable({
   providedIn: 'root'
 })
-export class ApplicationService {
+export class ApplicationService implements OnDestroy {
   private studentService = inject(StudentService);
   private jobService = inject(JobService);
   private taskService = inject(TaskService);
@@ -21,6 +21,8 @@ export class ApplicationService {
   private readonly LOCAL_STORAGE_KEY = 'placementconnect_applications_cache';
 
   private applicationsSignal = signal<Application[]>(this.loadInitialApplications());
+  private realtimeChannel: any = null;
+  private activeUserId: string | null = null;
   isLoading = signal<boolean>(false);
 
   applications = computed(() => this.applicationsSignal());
@@ -35,8 +37,38 @@ export class ApplicationService {
   });
 
   constructor() {
-    this.fetchApplicationsFromDatabase();
-    this.initRealtimeSubscription();
+    effect(() => {
+      const user = this.authService.currentUser();
+      if (user) {
+        if (user.id !== this.activeUserId) {
+          this.activeUserId = user.id;
+          void this.fetchApplicationsFromDatabase();
+          this.initRealtimeSubscription();
+        }
+      } else {
+        this.teardownRealtimeSubscription();
+        if (this.activeUserId !== null) {
+          this.activeUserId = null;
+          this.applicationsSignal.set([]);
+          try {
+            localStorage.removeItem(this.LOCAL_STORAGE_KEY);
+          } catch {
+            // ignore
+          }
+        }
+      }
+    });
+  }
+
+  ngOnDestroy() {
+    this.teardownRealtimeSubscription();
+  }
+
+  private teardownRealtimeSubscription() {
+    if (this.realtimeChannel) {
+      this.supabase.unsubscribe(this.realtimeChannel);
+      this.realtimeChannel = null;
+    }
   }
 
   private loadInitialApplications(): Application[] {
@@ -169,8 +201,9 @@ export class ApplicationService {
   }
 
   private initRealtimeSubscription() {
+    this.teardownRealtimeSubscription();
     if (!this.supabase.isConfigured) return;
-    this.supabase.subscribeToChanges('applications', (payload) => {
+    this.realtimeChannel = this.supabase.subscribeToChanges('applications', (payload) => {
       if (payload.eventType === 'INSERT') {
         const newApp = this.mapDbRowToApplication(payload.new);
         this.applicationsSignal.update(list => [newApp, ...list.filter(a => a.id !== newApp.id)]);

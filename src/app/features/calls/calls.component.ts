@@ -80,6 +80,7 @@ import { BadgeComponent } from '../../shared/ui/badge.component';
                 <img
                   *ngIf="getPeerAvatar()"
                   [src]="getPeerAvatar()"
+                  [alt]="getPeerName() || 'Call participant avatar'"
                   class="w-28 h-28 rounded-full border-4 border-slate-700 shadow-2xl object-cover"
                 />
                 <div
@@ -233,6 +234,7 @@ import { BadgeComponent } from '../../shared/ui/badge.component';
               <div class="flex items-center gap-3 min-w-0">
                 <img
                   [src]="mentor.profilePhoto"
+                  [alt]="mentor.fullName || 'Mentor avatar'"
                   class="w-11 h-11 rounded-full object-cover border border-slate-200"
                 />
                 <div class="min-w-0">
@@ -285,6 +287,7 @@ import { BadgeComponent } from '../../shared/ui/badge.component';
                   <td class="py-4 px-6 font-semibold text-slate-900 flex items-center gap-3">
                     <img
                       [src]="row.peerAvatar || ('https://ui-avatars.com/api/?name=' + encodeURIComponent(row.peerName) + '&background=7c3aed&color=fff&bold=true')"
+                      [alt]="row.peerName || 'Participant avatar'"
                       class="w-8 h-8 rounded-full object-cover border border-slate-200"
                     />
                     <span>{{ row.peerName }}</span>
@@ -391,7 +394,9 @@ export class CallsComponent implements OnInit {
               avatar = u.avatar_url;
               role = u.role;
             }
-          } catch {}
+          } catch (err) {
+            console.warn('CallsComponent: failed to load peer profile', err);
+          }
         }
 
         await this.callService.startCall({
@@ -427,7 +432,9 @@ export class CallsComponent implements OnInit {
         });
         this.callHistory.set(mapped);
       }
-    } catch {}
+    } catch (err) {
+      console.warn('CallsComponent: failed to load call history', err);
+    }
   }
 
   getPeerName(): string {

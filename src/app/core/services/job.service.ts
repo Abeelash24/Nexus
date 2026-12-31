@@ -1,4 +1,4 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
+import { Injectable, signal, computed, inject, effect, OnDestroy } from '@angular/core';
 import { Job } from '../models/job.model';
 import { SupabaseService } from './supabase.service';
 import { ToastService } from './toast.service';
@@ -7,7 +7,7 @@ import { AuthService } from './auth.service';
 @Injectable({
   providedIn: 'root'
 })
-export class JobService {
+export class JobService implements OnDestroy {
   private supabase = inject(SupabaseService);
   private toast = inject(ToastService);
   private authService = inject(AuthService);
@@ -15,14 +15,46 @@ export class JobService {
   private readonly LOCAL_STORAGE_KEY = 'placementconnect_jobs_cache';
 
   private jobsSignal = signal<Job[]>(this.loadInitialJobs());
+  private realtimeChannel: any = null;
+  private activeUserId: string | null = null;
   isLoading = signal<boolean>(false);
 
   jobs = computed(() => this.jobsSignal());
   activeJobs = computed(() => this.jobsSignal().filter(j => j.status === 'Active'));
 
   constructor() {
-    this.fetchJobsFromDatabase();
-    this.initRealtimeSubscription();
+    effect(() => {
+      const user = this.authService.currentUser();
+      if (user) {
+        if (user.id !== this.activeUserId) {
+          this.activeUserId = user.id;
+          void this.fetchJobsFromDatabase();
+          this.initRealtimeSubscription();
+        }
+      } else {
+        this.teardownRealtimeSubscription();
+        if (this.activeUserId !== null) {
+          this.activeUserId = null;
+          this.jobsSignal.set([]);
+          try {
+            localStorage.removeItem(this.LOCAL_STORAGE_KEY);
+          } catch {
+            // ignore
+          }
+        }
+      }
+    });
+  }
+
+  ngOnDestroy() {
+    this.teardownRealtimeSubscription();
+  }
+
+  private teardownRealtimeSubscription() {
+    if (this.realtimeChannel) {
+      this.supabase.unsubscribe(this.realtimeChannel);
+      this.realtimeChannel = null;
+    }
   }
 
   private loadInitialJobs(): Job[] {
@@ -75,8 +107,9 @@ export class JobService {
   }
 
   private initRealtimeSubscription() {
+    this.teardownRealtimeSubscription();
     if (!this.supabase.isConfigured) return;
-    this.supabase.subscribeToChanges('jobs', (payload) => {
+    this.realtimeChannel = this.supabase.subscribeToChanges('jobs', (payload) => {
       if (payload.eventType === 'INSERT') {
         const newJob = this.mapDbRowToJob(payload.new);
         this.jobsSignal.update(list => [newJob, ...list.filter(j => j.id !== newJob.id)]);

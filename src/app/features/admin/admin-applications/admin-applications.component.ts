@@ -102,6 +102,7 @@ import { EmptyStateComponent } from '../../../shared/ui/empty-state.component';
                   <div class="flex items-center gap-3">
                     <img
                       [src]="app.studentAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'"
+                      [alt]="app.studentName || 'Student avatar'"
                       class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0"
                     />
                     <div>
@@ -114,7 +115,7 @@ import { EmptyStateComponent } from '../../../shared/ui/empty-state.component';
                 <!-- Company & Role -->
                 <td class="py-4 px-4 sm:px-6">
                   <div class="flex items-center gap-2">
-                    <img [src]="app.companyLogo" class="w-7 h-7 rounded-lg object-cover border border-slate-200 shrink-0" />
+                    <img [src]="app.companyLogo" [alt]="app.companyName || 'Company logo'" class="w-7 h-7 rounded-lg object-cover border border-slate-200 shrink-0" />
                     <div>
                       <h5 class="text-xs font-bold text-slate-800">{{ app.jobTitle }}</h5>
                       <span class="text-[11px] text-slate-500 font-medium">{{ app.companyName }} ({{ app.salary }})</span>

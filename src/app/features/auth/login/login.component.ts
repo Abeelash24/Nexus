@@ -71,7 +71,7 @@ import { AxiomAuthShellComponent } from '../shared/axiom-auth-shell.component';
                 [(ngModel)]="identifier"
                 name="identifier"
                 required
-                placeholder="Enter your email or username"
+                placeholder="Enter your email or campus username"
                 autocomplete="username"
                 class="axiom-auth-input"
               />

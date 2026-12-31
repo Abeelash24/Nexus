@@ -153,7 +153,7 @@ import { StatCardComponent } from '../../../shared/ui/stat-card.component';
               class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between"
             >
               <div class="flex items-center gap-3">
-                <img [src]="comp.logo" class="w-8 h-8 rounded-lg object-cover border border-slate-200" />
+                <img [src]="comp.logo" [alt]="comp.name || 'Company logo'" class="w-8 h-8 rounded-lg object-cover border border-slate-200" />
                 <div>
                   <h4 class="text-xs font-bold text-slate-900">{{ comp.name }}</h4>
                   <span class="text-[11px] text-slate-400 font-semibold">{{ comp.package }}</span>

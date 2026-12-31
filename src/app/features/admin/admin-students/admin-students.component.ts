@@ -1,7 +1,6 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import * as XLSX from 'xlsx';
 import { StudentService } from '../../../core/services/student.service';
 import { SupabaseService } from '../../../core/services/supabase.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -688,8 +687,9 @@ export class AdminStudentsComponent {
 
   parseSpreadsheetFile(file: File) {
     const reader = new FileReader();
-    reader.onload = (e: any) => {
+    reader.onload = async (e: any) => {
       try {
+        const XLSX = await import('xlsx');
         const data = new Uint8Array(e.target.result);
         const workbook = XLSX.read(data, { type: 'array' });
         const firstSheet = workbook.SheetNames[0];
@@ -915,7 +915,7 @@ export class AdminStudentsComponent {
     }
   }
 
-  downloadSampleTemplate() {
+  async downloadSampleTemplate() {
     const sampleData = [
       {
         'Full Name': 'Aarav Sharma',
@@ -959,6 +959,7 @@ export class AdminStudentsComponent {
       }
     ];
 
+    const XLSX = await import('xlsx');
     const worksheet = XLSX.utils.json_to_sheet(sampleData);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Students');

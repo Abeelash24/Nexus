@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ResourceService } from '../../core/services/resource.service';
 import { AuthService } from '../../core/services/auth.service';
+import { ToastService } from '../../core/services/toast.service';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import {
   ResourceFolder,
   ResourceFile,
@@ -1201,6 +1203,8 @@ export class ResourceDriveComponent {
   resourceService = inject(ResourceService);
   authService = inject(AuthService);
   sanitizer = inject(DomSanitizer);
+  toast = inject(ToastService);
+  confirmDialog = inject(ConfirmDialogService);
 
   readonly categories = RESOURCE_CATEGORIES;
   readonly resourceTypes = RESOURCE_TYPES;
@@ -1460,12 +1464,12 @@ export class ResourceDriveComponent {
     if (!this.addTitle.trim()) return;
 
     if (this.addFormStorageType() === 'external' && !this.addExternalUrl.trim()) {
-      alert('Please enter a valid external resource URL.');
+      this.toast.warning('Missing URL', 'Please enter a valid external resource URL.');
       return;
     }
 
     if (this.addFormStorageType() === 'storage' && !this.selectedUploadFile) {
-      alert('Please select a file to upload to storage.');
+      this.toast.warning('Missing File', 'Please select a file to upload to storage.');
       return;
     }
 
@@ -1534,9 +1538,16 @@ export class ResourceDriveComponent {
     }
   }
 
-  deleteResource(file: ResourceFile) {
-    if (confirm(`Are you sure you want to permanently delete "${file.title || file.name}"?`)) {
-      this.resourceService.deleteResource(file.id);
+  async deleteResource(file: ResourceFile): Promise<void> {
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Delete Resource?',
+      message: `Are you sure you want to permanently delete "${file.title || file.name}"?`,
+      confirmText: 'Delete Resource',
+      cancelText: 'Cancel',
+      variant: 'danger'
+    });
+    if (confirmed) {
+      await this.resourceService.deleteResource(file.id);
     }
   }
 

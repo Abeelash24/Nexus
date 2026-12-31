@@ -7,6 +7,7 @@ import { PlacementDriveService } from '../../../core/services/placement-drive.se
 import { PlacementDrive, DriveStatus } from '../../../core/models/placement-drive.model';
 import { IconComponent } from '../../../shared/icons/icon.component';
 import { ToastService } from '../../../core/services/toast.service';
+import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
 
 @Component({
   selector: 'app-recruiter-drives',
@@ -826,6 +827,7 @@ export class RecruiterDrivesComponent implements OnInit {
   recruiterService = inject(RecruiterService);
   placementDriveService = inject(PlacementDriveService);
   toast = inject(ToastService);
+  private confirmDialog = inject(ConfirmDialogService);
 
   searchQuery = signal('');
   statusFilter = signal('all');
@@ -1082,7 +1084,14 @@ export class RecruiterDrivesComponent implements OnInit {
   }
 
   async confirmDeleteDrive(drive: PlacementDrive): Promise<void> {
-    if (confirm(`Are you sure you want to delete "${drive.title}"? This cannot be undone.`)) {
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Delete Placement Drive?',
+      message: `Are you sure you want to delete "${drive.title}"? This cannot be undone.`,
+      confirmText: 'Delete Drive',
+      cancelText: 'Cancel',
+      variant: 'danger'
+    });
+    if (confirmed) {
       try {
         await this.recruiterService.deletePlacementDrive(drive.id);
       } catch (err: any) {
