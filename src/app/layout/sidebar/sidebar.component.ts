@@ -136,6 +136,21 @@ import { UserRole } from '../../core/models/user.model';
               </a>
 
               <a
+                routerLink="/student/resume-analyzer"
+                routerLinkActive="bg-blue-50 text-blue-700 font-semibold"
+                (click)="onNavClick()"
+                title="Resume Analyzer"
+                aria-label="Resume Analyzer"
+                class="group flex items-center rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
+                [ngClass]="isExpanded() ? 'px-3 py-2 justify-start' : 'px-0 py-2 justify-center'"
+              >
+                <div class="w-8 h-8 flex items-center justify-center shrink-0">
+                  <app-icon name="file-text" [size]="18"></app-icon>
+                </div>
+                <span class="nav-label truncate" [ngClass]="isExpanded() ? 'nav-label-expanded' : 'nav-label-collapsed'">Resume Analyzer</span>
+              </a>
+
+              <a
                 routerLink="/student/assessments"
                 routerLinkActive="bg-blue-50 text-blue-700 font-semibold"
                 (click)="onNavClick()"

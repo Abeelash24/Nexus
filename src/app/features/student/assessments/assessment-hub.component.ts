@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AssessmentService } from '../../../core/services/assessment.service';
@@ -359,7 +359,7 @@ import { IconComponent } from '../../../shared/icons/icon.component';
     </div>
   `
 })
-export class AssessmentHubComponent {
+export class AssessmentHubComponent implements OnDestroy {
   assessmentService = inject(AssessmentService);
   studentService = inject(StudentService);
 
@@ -400,7 +400,15 @@ export class AssessmentHubComponent {
 
   cancelQuiz() {
     if (this.quizTimerInterval) clearInterval(this.quizTimerInterval);
+    this.quizTimerInterval = null;
     this.activeQuiz = null;
+  }
+
+  ngOnDestroy(): void {
+    if (this.quizTimerInterval) {
+      clearInterval(this.quizTimerInterval);
+      this.quizTimerInterval = null;
+    }
   }
 
   async submitQuiz() {

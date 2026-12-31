@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed, ViewChild, ElementRef, effect } from '@angular/core';
+import { Component, inject, signal, computed, ViewChild, ElementRef, effect, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -238,7 +238,7 @@ interface MessageBlock {
     </div>
   `
 })
-export class AiCopilotWidgetComponent {
+export class AiCopilotWidgetComponent implements OnDestroy {
   geminiChat = inject(GeminiChatService);
   authService = inject(AuthService);
   private domainService = inject(CareerDomainService);
@@ -252,6 +252,7 @@ export class AiCopilotWidgetComponent {
   draftPrompt = '';
 
   private copyResetTimer: ReturnType<typeof setTimeout> | null = null;
+  private scrollTimers = new Set<ReturnType<typeof setTimeout>>();
   private blockCache = new Map<string, { signature: string; blocks: MessageBlock[] }>();
 
   contextPill = computed(() => {
@@ -314,14 +315,33 @@ export class AiCopilotWidgetComponent {
       this.geminiChat.messages();
       this.geminiChat.isGenerating();
       this.geminiChat.lastError();
-      setTimeout(() => this.scrollToBottom(), 40);
+      this.scheduleScrollToBottom(40);
     });
+  }
+
+  ngOnDestroy(): void {
+    if (this.copyResetTimer) {
+      clearTimeout(this.copyResetTimer);
+      this.copyResetTimer = null;
+    }
+    for (const t of this.scrollTimers) {
+      clearTimeout(t);
+    }
+    this.scrollTimers.clear();
+  }
+
+  private scheduleScrollToBottom(delayMs: number): void {
+    const timer = setTimeout(() => {
+      this.scrollTimers.delete(timer);
+      this.scrollToBottom();
+    }, delayMs);
+    this.scrollTimers.add(timer);
   }
 
   toggleDrawer() {
     this.isOpen.update(v => !v);
     if (this.isOpen()) {
-      setTimeout(() => this.scrollToBottom(), 60);
+      this.scheduleScrollToBottom(60);
     }
   }
 

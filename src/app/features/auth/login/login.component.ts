@@ -13,7 +13,7 @@ import { AxiomAuthShellComponent } from '../shared/axiom-auth-shell.component';
   template: `
     <app-axiom-auth-shell activeTab="login">
       <!-- SIGN IN VIEW -->
-      <ng-container *ngIf="!resetMode()">
+      <ng-container *ngIf="!resetMode() && !authService.passwordRecoveryMode()">
         <!-- Dark Ruby Authentication Error Alert -->
         <div
           *ngIf="authService.lastAuthError() || localError"
@@ -167,7 +167,7 @@ import { AxiomAuthShellComponent } from '../shared/axiom-auth-shell.component';
       </ng-container>
 
       <!-- INLINE FORGOT PASSWORD VIEW -->
-      <ng-container *ngIf="resetMode()">
+      <ng-container *ngIf="resetMode() && !authService.passwordRecoveryMode()">
         <div class="animate-fade-in-up space-y-4">
           <div class="text-center space-y-1">
             <h2 class="text-base font-bold text-white tracking-tight">Reset your password</h2>
@@ -245,6 +245,146 @@ import { AxiomAuthShellComponent } from '../shared/axiom-auth-shell.component';
           </div>
         </div>
       </ng-container>
+
+      <!-- PASSWORD RECOVERY UPDATE VIEW (from Supabase email reset link) -->
+      <ng-container *ngIf="authService.passwordRecoveryMode()">
+        <div class="animate-fade-in-up space-y-4">
+          <div class="text-center space-y-1">
+            <h2 class="text-base font-bold text-white tracking-tight">Set New Password</h2>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Choose a strong new password for your AXIOM account.
+            </p>
+          </div>
+
+          <div
+            *ngIf="recoveryUpdated()"
+            class="p-3 rounded-xl bg-emerald-950/55 border border-cyan-400/35 text-cyan-100 text-xs flex items-start gap-2.5 animate-fade-in-up"
+          >
+            <app-icon name="check-circle" [size]="16" customClass="text-cyan-400 shrink-0 mt-0.5"></app-icon>
+            <p class="leading-relaxed text-[11px]">
+              Your password has been updated securely. Taking you to your workspace...
+            </p>
+          </div>
+
+          <div
+            *ngIf="recoveryError()"
+            class="p-3 rounded-xl bg-rose-950/60 border border-rose-500/35 text-rose-200 text-xs flex items-start gap-2.5 animate-fade-in-up"
+            role="alert"
+          >
+            <app-icon name="alert-triangle" [size]="16" customClass="text-rose-400 shrink-0 mt-0.5"></app-icon>
+            <p class="leading-relaxed text-[11px] break-words">{{ recoveryError() }}</p>
+          </div>
+
+          <form (submit)="onSubmitNewPassword($event)" class="space-y-3.5">
+            <div>
+              <label for="rec-new-password" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                New Password
+              </label>
+              <div class="axiom-input-group">
+                <app-icon
+                  name="lock"
+                  [size]="16"
+                  class="axiom-input-icon absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center"
+                ></app-icon>
+                <input
+                  id="rec-new-password"
+                  [type]="showRecoveryPassword ? 'text' : 'password'"
+                  [(ngModel)]="recoveryPassword"
+                  name="recoveryPassword"
+                  required
+                  placeholder="Min 8 characters"
+                  autocomplete="new-password"
+                  class="axiom-auth-input has-trailing-btn"
+                />
+                <button
+                  type="button"
+                  (click)="showRecoveryPassword = !showRecoveryPassword"
+                  [attr.aria-label]="showRecoveryPassword ? 'Hide password' : 'Show password'"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-300 transition-colors p-1 cursor-pointer"
+                >
+                  <app-icon [name]="showRecoveryPassword ? 'eye-off' : 'eye'" [size]="16"></app-icon>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label for="rec-confirm-password" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                Confirm New Password
+              </label>
+              <div class="axiom-input-group">
+                <app-icon
+                  name="lock"
+                  [size]="16"
+                  class="axiom-input-icon absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center"
+                ></app-icon>
+                <input
+                  id="rec-confirm-password"
+                  [type]="showRecoveryConfirm ? 'text' : 'password'"
+                  [(ngModel)]="recoveryConfirmPassword"
+                  name="recoveryConfirmPassword"
+                  required
+                  placeholder="Repeat new password"
+                  autocomplete="new-password"
+                  class="axiom-auth-input has-trailing-btn"
+                />
+                <button
+                  type="button"
+                  (click)="showRecoveryConfirm = !showRecoveryConfirm"
+                  [attr.aria-label]="showRecoveryConfirm ? 'Hide confirm password' : 'Show confirm password'"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-300 transition-colors p-1 cursor-pointer"
+                >
+                  <app-icon [name]="showRecoveryConfirm ? 'eye-off' : 'eye'" [size]="16"></app-icon>
+                </button>
+              </div>
+            </div>
+
+            <!-- 4-Segment Password Strength Bar -->
+            <div *ngIf="recoveryPassword.length > 0" class="space-y-1 pt-0.5">
+              <div class="grid grid-cols-4 gap-1.5">
+                <span
+                  *ngFor="let seg of [1, 2, 3, 4]"
+                  class="h-1 rounded-full transition-all duration-300"
+                  [ngClass]="recoveryStrengthScore >= seg ? recoveryStrengthBarClass : 'bg-slate-800'"
+                ></span>
+              </div>
+              <div class="flex items-center justify-between text-[10.5px]">
+                <span class="text-slate-400">Use 8+ chars with upper, lower, number &amp; symbol</span>
+                <span class="font-semibold" [ngClass]="recoveryStrengthTextClass">{{ recoveryStrengthLabel }}</span>
+              </div>
+            </div>
+
+            <p
+              *ngIf="recoveryPassword && recoveryConfirmPassword && recoveryPassword !== recoveryConfirmPassword"
+              class="text-xs text-rose-400 font-semibold flex items-center gap-1.5"
+            >
+              <app-icon name="alert-triangle" [size]="14" customClass="text-rose-400 shrink-0"></app-icon>
+              <span>Passwords do not match</span>
+            </p>
+
+            <button
+              type="submit"
+              [disabled]="isUpdatingRecovery()"
+              class="axiom-auth-btn mt-1"
+            >
+              <span
+                *ngIf="isUpdatingRecovery()"
+                class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"
+              ></span>
+              <span>{{ isUpdatingRecovery() ? 'Updating Password...' : 'Update Password' }}</span>
+            </button>
+          </form>
+
+          <div class="pt-3 border-t border-white/10 text-center">
+            <button
+              type="button"
+              (click)="exitRecoveryMode()"
+              class="text-xs font-semibold text-slate-400 hover:text-cyan-300 transition-colors cursor-pointer"
+            >
+              &larr; Back to Sign In
+            </button>
+          </div>
+        </div>
+      </ng-container>
     </app-axiom-auth-shell>
   `
 })
@@ -266,14 +406,78 @@ export class LoginComponent implements OnInit {
   resetError = signal('');
   isResetting = signal(false);
 
+  // Supabase PASSWORD_RECOVERY view state
+  recoveryPassword = '';
+  recoveryConfirmPassword = '';
+  showRecoveryPassword = false;
+  showRecoveryConfirm = false;
+  recoveryError = signal('');
+  recoveryUpdated = signal(false);
+  isUpdatingRecovery = signal(false);
+
   get isAdminIdentifier(): boolean {
     return this.authService.isAdminIdentifier(this.identifier);
   }
 
+  get recoveryStrengthScore(): number {
+    const pwd = this.recoveryPassword || '';
+    if (!pwd) return 0;
+    let score = 0;
+    if (pwd.length >= 8) score++;
+    if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) score++;
+    if (/\d/.test(pwd)) score++;
+    if (/[^A-Za-z0-9]/.test(pwd)) score++;
+    return Math.max(1, score);
+  }
+
+  get recoveryStrengthLabel(): string {
+    switch (this.recoveryStrengthScore) {
+      case 4:
+        return 'Strong';
+      case 3:
+        return 'Good';
+      case 2:
+        return 'Fair';
+      default:
+        return 'Weak';
+    }
+  }
+
+  get recoveryStrengthBarClass(): string {
+    switch (this.recoveryStrengthScore) {
+      case 4:
+        return 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]';
+      case 3:
+        return 'bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.45)]';
+      case 2:
+        return 'bg-amber-400';
+      default:
+        return 'bg-rose-500';
+    }
+  }
+
+  get recoveryStrengthTextClass(): string {
+    switch (this.recoveryStrengthScore) {
+      case 4:
+        return 'text-emerald-400';
+      case 3:
+        return 'text-cyan-400';
+      case 2:
+        return 'text-amber-300';
+      default:
+        return 'text-rose-400';
+    }
+  }
+
   async ngOnInit() {
     this.clearErrors();
+    if (this.authService.detectRecoveryInUrl()) {
+      this.authService.passwordRecoveryMode.set(true);
+    }
+
     const user = await this.authService.ensureInitialized();
-    if (user && this.authService.isAuthenticated()) {
+    // Hold dashboard auto-redirect whenever the user arrived via a password recovery link
+    if (user && this.authService.isAuthenticated() && !this.authService.passwordRecoveryMode()) {
       this.authService.redirectByRole(this.authService.actualRole());
     }
   }
@@ -298,6 +502,52 @@ export class LoginComponent implements OnInit {
     this.resetMode.set(false);
     this.resetError.set('');
     this.resetSent.set(false);
+  }
+
+  exitRecoveryMode() {
+    this.recoveryPassword = '';
+    this.recoveryConfirmPassword = '';
+    this.recoveryError.set('');
+    this.recoveryUpdated.set(false);
+    this.authService.cancelRecoveryMode();
+  }
+
+  async onSubmitNewPassword(event: Event) {
+    event.preventDefault();
+    this.recoveryError.set('');
+    this.recoveryUpdated.set(false);
+
+    const pwd = this.recoveryPassword || '';
+    const confirmPwd = this.recoveryConfirmPassword || '';
+
+    if (pwd.length < 8) {
+      this.recoveryError.set('Password must be at least 8 characters in length.');
+      return;
+    }
+    if (pwd !== confirmPwd) {
+      this.recoveryError.set('Passwords do not match. Please re-enter them.');
+      return;
+    }
+
+    this.isUpdatingRecovery.set(true);
+    try {
+      const res = await this.authService.updateRecoveredPassword(pwd);
+      if (!res.ok) {
+        this.recoveryError.set(res.error || 'Could not update password. Your reset link may have expired.');
+        return;
+      }
+
+      this.recoveryUpdated.set(true);
+      this.toast.success('Password Updated', 'Your AXIOM password has been changed successfully.');
+      if (this.authService.isAuthenticated()) {
+        this.authService.redirectByRole(this.authService.actualRole());
+      } else {
+        this.recoveryPassword = '';
+        this.recoveryConfirmPassword = '';
+      }
+    } finally {
+      this.isUpdatingRecovery.set(false);
+    }
   }
 
   async onSubmitReset(event: Event) {

@@ -1,14 +1,18 @@
-// CareerNexus — AI-Powered Candidate Fit Summary Edge Function
+// AXIOM — AI-Powered Candidate Fit Summary Edge Function
 // Deno TypeScript environment running on Supabase Edge Functions
 // Evaluates candidate skills against job requirements using Google Gemini API
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.117.2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+const FIT_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+const RETRYABLE_STATUSES = new Set([404, 429, 500, 503, 504]);
 
 interface FitSummaryPayload {
   student_skills?: string[] | string;
@@ -25,8 +29,66 @@ serve(async (req: Request) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
+  if (req.method !== "POST") {
+    return new Response(
+      JSON.stringify({ error: "Method Not Allowed. Use POST." }),
+      { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
   try {
-    // 2. Parse request JSON
+    // 2. Verify Caller Authentication & Role (Recruiter or Admin only)
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !supabaseServiceRoleKey) {
+      return new Response(
+        JSON.stringify({ error: "Server configuration error: missing Supabase credentials." }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const authHeader = req.headers.get("Authorization") || "";
+    const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+    const token = bearerMatch ? bearerMatch[1].trim() : "";
+    if (!token) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized: Missing Bearer token." }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+
+    const { data: { user: callerUser }, error: callerError } = await supabaseAdmin.auth.getUser(token);
+    if (callerError || !callerUser) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized: Invalid or expired authentication session." }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const { data: callerProfile, error: profileErr } = await supabaseAdmin
+      .from("users")
+      .select("role, is_active, status")
+      .eq("id", callerUser.id)
+      .maybeSingle();
+
+    if (
+      profileErr ||
+      !callerProfile ||
+      callerProfile.is_active === false ||
+      callerProfile.status === "deactivated" ||
+      (callerProfile.role !== "recruiter" && callerProfile.role !== "admin")
+    ) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden: Recruiter or administrator access required." }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // 3. Parse request JSON
     let body: FitSummaryPayload = {};
     try {
       body = await req.json();
@@ -37,7 +99,7 @@ serve(async (req: Request) => {
       );
     }
 
-    // 3. Normalize input arrays
+    // 4. Normalize input arrays
     const rawSkills = body.student_skills;
     const rawRequirements = body.job_requirements;
     const jobTitle = (body.job_title || "Target Role").trim();
@@ -57,23 +119,21 @@ serve(async (req: Request) => {
       ? rawRequirements.split(/[,;\n]+/).map(r => r.trim()).filter(Boolean)
       : [];
 
-    // Compute basic skill overlap
     const studentSkillsLower = new Set(studentSkills.map(s => s.toLowerCase()));
-    const matchedSkills = jobRequirements.filter(req => studentSkillsLower.has(req.toLowerCase()));
-    const missingSkills = jobRequirements.filter(req => !studentSkillsLower.has(req.toLowerCase()));
+    const matchedSkills = jobRequirements.filter(reqItem => studentSkillsLower.has(reqItem.toLowerCase()));
+    const missingSkills = jobRequirements.filter(reqItem => !studentSkillsLower.has(reqItem.toLowerCase()));
 
     const totalReqs = Math.max(jobRequirements.length, 1);
     const matchPercentage = Math.min(100, Math.round((matchedSkills.length / totalReqs) * 100));
     const matchLevel = matchPercentage >= 75 ? "High Fit" : matchPercentage >= 45 ? "Moderate Fit" : "Needs Review";
 
-    // 4. Check for Gemini API key
-    const geminiApiKey = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_AI_API_KEY");
+    // 5. Call active Gemini Flash models with x-goog-api-key header & part.thought filtering
+    const geminiApiKey = (Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_AI_API_KEY") || "").trim();
     let summaryText = "";
     let source = "gemini";
 
     if (geminiApiKey) {
-      try {
-        const prompt = `You are an expert technical recruiter and talent evaluation specialist conducting candidate screening for a top-tier software and engineering campus placement drive.
+      const prompt = `You are an expert technical recruiter and talent evaluation specialist conducting candidate screening for a top-tier software and engineering campus placement drive.
 
 Candidate Name: ${candidateName}
 Target Role: ${jobTitle}
@@ -98,40 +158,56 @@ Formatting Rules:
   "summary": "First sentence highlighting strong matches. Second sentence identifying skill gaps and interview suggestions."
 }`;
 
-        // Attempt Gemini 2.5 Flash
-        const geminiEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey}`;
-        const response = await fetch(geminiEndpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.2,
-              maxOutputTokens: 300,
-              responseMimeType: "application/json"
-            }
-          })
-        });
+      for (const model of FIT_MODELS) {
+        try {
+          const geminiEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+          const response = await fetch(geminiEndpoint, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": geminiApiKey,
+            },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                temperature: 0.2,
+                maxOutputTokens: 1024,
+                responseMimeType: "application/json",
+              },
+            }),
+          });
 
-        if (response.ok) {
-          const result = await response.json();
-          const candidateText = result.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (candidateText) {
-            const cleanJson = candidateText.replace(/```json/g, "").replace(/```/g, "").trim();
-            const parsed = JSON.parse(cleanJson);
-            if (parsed.summary && typeof parsed.summary === "string") {
-              summaryText = parsed.summary.trim();
+          if (response.ok) {
+            const result = await response.json();
+            const parts = result.candidates?.[0]?.content?.parts || [];
+            const candidateText = parts
+              .filter((p: any) => p && p.thought !== true && typeof p.text === "string")
+              .map((p: any) => p.text)
+              .join("")
+              .trim();
+
+            if (candidateText) {
+              const cleanJson = candidateText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+              const parsed = JSON.parse(cleanJson);
+              if (parsed.summary && typeof parsed.summary === "string") {
+                summaryText = parsed.summary.trim();
+                break;
+              }
             }
+          } else if (RETRYABLE_STATUSES.has(response.status)) {
+            console.warn(`Gemini ${model} returned ${response.status}, trying next fallback...`);
+            continue;
+          } else {
+            console.warn(`Gemini ${model} returned ${response.status}:`, await response.text());
+            break;
           }
-        } else {
-          console.warn("Gemini 2.5 Flash returned non-200. Status:", response.status, await response.text());
+        } catch (geminiErr) {
+          console.warn(`Gemini ${model} error:`, geminiErr);
         }
-      } catch (geminiErr) {
-        console.warn("Gemini generation error, falling back to smart heuristic:", geminiErr);
       }
     }
 
-    // 5. Fallback Heuristic Generator (Guarantees zero downtime and high quality even without active Gemini keys)
+    // 6. Fallback Heuristic Generator (guarantees availability if key unset or transient failure)
     if (!summaryText) {
       source = "heuristic_model";
       const matchedSnippet = matchedSkills.length > 0
@@ -151,7 +227,6 @@ Formatting Rules:
       }
     }
 
-    // 6. Return structured response
     return new Response(
       JSON.stringify({
         success: true,
@@ -163,11 +238,11 @@ Formatting Rules:
         source: source,
         candidate_name: candidateName,
         job_title: jobTitle,
-        evaluated_at: new Date().toISOString()
+        evaluated_at: new Date().toISOString(),
       }),
       {
         status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" }
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       }
     );
   } catch (err: any) {
@@ -175,7 +250,7 @@ Formatting Rules:
     return new Response(
       JSON.stringify({
         success: false,
-        error: err?.message || "Internal server error generating candidate fit summary."
+        error: err?.message || "Internal server error generating candidate fit summary.",
       }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );

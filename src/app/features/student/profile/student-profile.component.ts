@@ -2,6 +2,7 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { StudentService } from '../../../core/services/student.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { ApplicationService } from '../../../core/services/application.service';
 import { JobService } from '../../../core/services/job.service';
 import { TaskService } from '../../../core/services/task.service';
@@ -1400,6 +1401,7 @@ export class StudentProfileComponent implements OnInit {
   jobService = inject(JobService);
   taskService = inject(TaskService);
   skillMatchingService = inject(SkillMatchingService);
+  private authService = inject(AuthService);
   supabase = inject(SupabaseService);
   toast = inject(ToastService);
 
@@ -1419,22 +1421,25 @@ export class StudentProfileComponent implements OnInit {
 
     this.isLoadingLive.set(true);
     try {
-      // 1. Fetch authenticated user UUID
-      const userRes = await auth.getUser();
-      const user = userRes?.data?.user;
-      if (!user) return;
+      // 1. Prefer cached in-memory user; fall back to persisted session / auth user on hard reload
+      let userId = this.authService.currentUser()?.id || '';
+      if (!userId) {
+        const sessionRes = await auth.getSession();
+        userId = sessionRes?.data?.session?.user?.id || '';
+      }
+      if (!userId) {
+        const userRes = await auth.getUser();
+        userId = userRes?.data?.user?.id || '';
+      }
+      if (!userId) return;
 
-      // 2. Query public.students and public.users directly
-      await this.studentService.loadStudentForCurrentUser();
-
-      // 3. Query public.applications for real active pipeline count
-      await this.applicationService.fetchApplicationsFromDatabase();
-
-      // 4. Query public.tasks for real tasks
-      await this.taskService.fetchTasksFromDatabase();
-
-      // 5. Query public.jobs for real placement drives
-      await this.jobService.fetchJobsFromDatabase();
+      // 2. Fetch live profile, applications, tasks, and drives concurrently
+      await Promise.allSettled([
+        this.studentService.loadStudentForCurrentUser(),
+        this.applicationService.fetchApplicationsFromDatabase(),
+        this.taskService.fetchTasksFromDatabase(),
+        this.jobService.fetchJobsFromDatabase()
+      ]);
     } catch (err) {
       console.warn('Live data fetch error on student profile:', err);
     } finally {

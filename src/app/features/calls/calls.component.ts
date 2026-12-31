@@ -1,6 +1,7 @@
-import { Component, inject, OnInit, OnDestroy, ElementRef, ViewChild, effect, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, ElementRef, ViewChild, effect, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CallService } from '../../core/services/call.service';
 import { AlumniService } from '../../core/services/alumni.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -303,43 +304,16 @@ import { BadgeComponent } from '../../shared/ui/badge.component';
                   </td>
                 </tr>
 
-                <!-- Default sample rows if no calls in history yet -->
-                <ng-container *ngIf="callHistory().length === 0">
-                  <tr class="hover:bg-slate-50/50 transition-colors">
-                    <td class="py-4 px-6 font-semibold text-slate-900 flex items-center gap-3">
-                      <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80" class="w-8 h-8 rounded-full object-cover" />
-                      <span>Priya Nair (Senior SDE @ Google)</span>
-                    </td>
-                    <td class="py-4 px-6">
-                      <span class="inline-flex items-center gap-1 font-medium text-slate-700">
-                        <app-icon name="video" [size]="14" customClass="text-blue-600"></app-icon>
-                        1-on-1 Video Mock
-                      </span>
-                    </td>
-                    <td class="py-4 px-6 font-mono text-slate-600">32m 45s</td>
-                    <td class="py-4 px-6 text-slate-500">28 Sep 2026</td>
-                    <td class="py-4 px-6">
-                      <app-badge variant="success" [dot]="true">Completed</app-badge>
-                    </td>
-                  </tr>
-                  <tr class="hover:bg-slate-50/50 transition-colors">
-                    <td class="py-4 px-6 font-semibold text-slate-900 flex items-center gap-3">
-                      <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80" class="w-8 h-8 rounded-full object-cover" />
-                      <span>Karthik Raman (Azure @ Microsoft)</span>
-                    </td>
-                    <td class="py-4 px-6">
-                      <span class="inline-flex items-center gap-1 font-medium text-slate-700">
-                        <app-icon name="phone" [size]="14" customClass="text-purple-600"></app-icon>
-                        Voice Mentoring
-                      </span>
-                    </td>
-                    <td class="py-4 px-6 font-mono text-slate-600">18m 10s</td>
-                    <td class="py-4 px-6 text-slate-500">24 Sep 2026</td>
-                    <td class="py-4 px-6">
-                      <app-badge variant="success" [dot]="true">Completed</app-badge>
-                    </td>
-                  </tr>
-                </ng-container>
+                <!-- Clean Empty State if no calls recorded yet -->
+                <tr *ngIf="callHistory().length === 0">
+                  <td colspan="5" class="py-10 px-6 text-center text-sm text-slate-500">
+                    <div class="flex flex-col items-center justify-center gap-2">
+                      <app-icon name="phone" [size]="24" customClass="text-slate-300"></app-icon>
+                      <p class="font-semibold text-slate-700">No call history yet</p>
+                      <p class="text-xs text-slate-400">Your voice and 1-on-1 mentoring video sessions will appear here once initiated.</p>
+                    </div>
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -354,6 +328,7 @@ export class CallsComponent implements OnInit {
   authService = inject(AuthService);
   private supabase = inject(SupabaseService);
   private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
 
   callHistory = signal<any[]>([]);
   encodeURIComponent = encodeURIComponent;
@@ -384,7 +359,9 @@ export class CallsComponent implements OnInit {
   }
 
   private handleQueryParams() {
-    this.route.queryParams.subscribe(async params => {
+    this.route.queryParams
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(async params => {
       const peerId = params['peerId'];
       const initiate = params['initiate'];
       const callType = (params['callType'] || params['type'] || 'video') as 'audio' | 'video';

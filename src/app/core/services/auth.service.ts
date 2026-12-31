@@ -22,6 +22,7 @@ export class AuthService {
   isLoading = signal<boolean>(false);
   lastAuthError = signal<string>('');
   emailConfirmationPending = signal<string | null>(null);
+  passwordRecoveryMode = signal<boolean>(this.detectRecoveryInUrl());
 
   private initPromise: Promise<User | null> | null = null;
   private syncUserPromise: Promise<User | null> | null = null;
@@ -185,7 +186,14 @@ export class AuthService {
           if (event === 'SIGNED_OUT') {
             this.hasVerifiedSession = false;
             this.skipNextSignedInUserId = null;
+            this.passwordRecoveryMode.set(false);
             this.clearUserSession();
+          } else if (event === 'PASSWORD_RECOVERY') {
+            this.passwordRecoveryMode.set(true);
+            if (session?.user && !this.isLoading()) {
+              await this.syncSupabaseUser(session.user);
+              this.hasVerifiedSession = Boolean(this.currentUser());
+            }
           } else if (session?.user && event !== 'INITIAL_SESSION') {
             if (event === 'SIGNED_IN' && this.skipNextSignedInUserId === session.user.id) {
               this.skipNextSignedInUserId = null;
@@ -773,6 +781,66 @@ export class AuthService {
     this.ngZone.run(() => {
       void this.router.navigate([this.getRoleDashboardRoute(role)]);
     });
+  }
+
+  detectRecoveryInUrl(): boolean {
+    if (typeof window === 'undefined') return false;
+    try {
+      const hash = window.location.hash || '';
+      const search = window.location.search || '';
+      return /(?:^|[#&?])type=recovery(?:&|$)/i.test(hash) || /(?:^|[?&])type=recovery(?:&|$)/i.test(search);
+    } catch {
+      return false;
+    }
+  }
+
+  clearRecoveryUrlHash(): void {
+    if (typeof window === 'undefined') return;
+    try {
+      if (
+        window.history?.replaceState &&
+        (window.location.hash.includes('type=recovery') ||
+          window.location.hash.includes('access_token=') ||
+          window.location.search.includes('type=recovery'))
+      ) {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+    } catch {
+      // ignore history errors
+    }
+  }
+
+  cancelRecoveryMode(): void {
+    this.passwordRecoveryMode.set(false);
+    this.clearRecoveryUrlHash();
+  }
+
+  async updateRecoveredPassword(newPassword: string): Promise<{ ok: boolean; error?: string }> {
+    const cleanPwd = newPassword || '';
+    if (cleanPwd.length < 8) {
+      return { ok: false, error: 'Password must be at least 8 characters in length.' };
+    }
+    if (!this.supabase.isConfigured || !this.supabase.auth) {
+      return { ok: false, error: 'Authentication service is not configured.' };
+    }
+    try {
+      const { error } = await this.withTimeout(
+        this.supabase.auth.updateUser({ password: cleanPwd }),
+        15000,
+        'Password update request timed out'
+      );
+      if (error) {
+        return { ok: false, error: this.formatAuthError(error, 'Could not update password.') };
+      }
+      this.passwordRecoveryMode.set(false);
+      this.clearRecoveryUrlHash();
+      return { ok: true };
+    } catch (err: any) {
+      return {
+        ok: false,
+        error: this.formatAuthError(err, 'Unable to update password. Your reset link may have expired.')
+      };
+    }
   }
 
   async sendPasswordReset(email: string): Promise<{ ok: boolean; error?: string }> {

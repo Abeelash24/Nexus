@@ -1,8 +1,12 @@
-const DEFAULT_MODELS = [
-  'gemini-3.8-flash',
-  'gemini-3.5-flash-lite',
-  'gemini-4-hydrogen'
-];
+const CONFIGURED_COPILOT_MODEL = sanitizeValue(process.env.GEMINI_COPILOT_MODEL);
+const DEFAULT_MODELS = Array.from(
+  new Set([
+    ...(CONFIGURED_COPILOT_MODEL ? [CONFIGURED_COPILOT_MODEL] : []),
+    'gemini-3.8-flash',
+    'gemini-3.6-flash',
+    'gemini-3.5-flash-lite'
+  ])
+);
 
 const CONFIGURED_RESUME_MODEL = sanitizeValue(process.env.GEMINI_RESUME_MODEL);
 const RESUME_MODELS = Array.from(
@@ -1003,7 +1007,7 @@ function validateAndNormalizePayload(body) {
 }
 
 async function openGeminiStream(model, apiKey, contents, systemInstructionObj, externalSignal) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 25000);
 
@@ -1028,7 +1032,10 @@ async function openGeminiStream(model, apiKey, contents, systemInstructionObj, e
   try {
     const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
       body: JSON.stringify(payload),
       signal: controller.signal
     });
@@ -1145,12 +1152,16 @@ async function tryModelSequence(modelsToTry, apiKey, validated, signal) {
 }
 
 async function discoverTopModel(apiKey, alreadyTried) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models';
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
 
   try {
-    const response = await fetch(url, { method: 'GET', signal: controller.signal });
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: { 'x-goog-api-key': apiKey },
+      signal: controller.signal
+    });
     clearTimeout(timer);
     if (!response.ok) return null;
 
@@ -1172,8 +1183,8 @@ async function discoverTopModel(apiKey, alreadyTried) {
       })
       .map(m => String(m.name).replace(/^models\//, ''))
       .sort((a, b) => {
-        const aFast = /hydrogen|flash/i.test(a) ? 1 : 0;
-        const bFast = /hydrogen|flash/i.test(b) ? 1 : 0;
+        const aFast = /flash/i.test(a) ? 1 : 0;
+        const bFast = /flash/i.test(b) ? 1 : 0;
         if (aFast !== bFast) return bFast - aFast;
         return b.localeCompare(a, undefined, { numeric: true, sensitivity: 'base' });
       });
@@ -1374,7 +1385,8 @@ module.exports = async function handler(req, res) {
         }
 
         const chunkText = (parsed?.candidates?.[0]?.content?.parts || [])
-          .map(part => (part && typeof part.text === 'string' ? part.text : ''))
+          .filter(part => part && part.thought !== true && typeof part.text === 'string')
+          .map(part => part.text)
           .join('');
 
         if (chunkText) {
@@ -1392,7 +1404,8 @@ module.exports = async function handler(req, res) {
         try {
           const parsed = JSON.parse(dataStr);
           const chunkText = (parsed?.candidates?.[0]?.content?.parts || [])
-            .map(part => (part && typeof part.text === 'string' ? part.text : ''))
+            .filter(part => part && part.thought !== true && typeof part.text === 'string')
+            .map(part => part.text)
             .join('');
           if (chunkText) {
             emittedText = true;
