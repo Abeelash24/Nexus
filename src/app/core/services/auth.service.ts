@@ -1,4 +1,4 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
+import { Injectable, NgZone, signal, computed, inject } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { User, UserRole } from '../models/user.model';
@@ -10,6 +10,7 @@ import { ToastService } from './toast.service';
 })
 export class AuthService {
   private router = inject(Router);
+  private ngZone = inject(NgZone);
   private toast = inject(ToastService);
   private supabase = inject(SupabaseService);
 
@@ -24,6 +25,8 @@ export class AuthService {
 
   private initPromise: Promise<User | null> | null = null;
   private syncUserPromise: Promise<User | null> | null = null;
+  private hasVerifiedSession = false;
+  private skipNextSignedInUserId: string | null = null;
 
   // Workspace role for UI/workspace viewing (separate from authoritative database role)
   workspaceRole = signal<UserRole | null>(null);
@@ -116,10 +119,17 @@ export class AuthService {
    * are fully resolved before route guards or components evaluate actualRole().
    */
   ensureInitialized(): Promise<User | null> {
+    if (this.hasVerifiedSession && this.currentUser()) {
+      return Promise.resolve(this.currentUser());
+    }
     if (!this.initPromise) {
       this.initPromise = this.initAuth();
     }
     return this.initPromise;
+  }
+
+  hasVerifiedInMemorySession(): boolean {
+    return this.hasVerifiedSession && !!this.currentUser();
   }
 
   setWorkspaceRole(role: UserRole | null) {
@@ -165,17 +175,25 @@ export class AuthService {
         let syncedUser: User | null = null;
         if (session?.user) {
           syncedUser = await this.syncSupabaseUser(session.user);
-        } else {
-          // If Supabase confirms there is no active session, clear cached user
+          this.hasVerifiedSession = Boolean(syncedUser);
+        } else if (!this.hasVerifiedSession && !this.isLoading()) {
+          // If Supabase confirms there is no active session (and no login just completed), clear cached user
           this.clearUserSession();
         }
 
         auth.onAuthStateChange(async (event, session) => {
           if (event === 'SIGNED_OUT') {
+            this.hasVerifiedSession = false;
+            this.skipNextSignedInUserId = null;
             this.clearUserSession();
           } else if (session?.user && event !== 'INITIAL_SESSION') {
+            if (event === 'SIGNED_IN' && this.skipNextSignedInUserId === session.user.id) {
+              this.skipNextSignedInUserId = null;
+              return;
+            }
             if (!this.isLoading()) {
               await this.syncSupabaseUser(session.user);
+              this.hasVerifiedSession = Boolean(this.currentUser());
             }
           }
         });
@@ -349,6 +367,9 @@ export class AuthService {
   private clearUserSession() {
     this.currentUser.set(null);
     this.workspaceRole.set(null);
+    this.hasVerifiedSession = false;
+    this.skipNextSignedInUserId = null;
+    this.initPromise = Promise.resolve(null);
     try {
       localStorage.removeItem(this.STORAGE_KEY);
       sessionStorage.removeItem(this.WORKSPACE_ROLE_KEY);
@@ -360,9 +381,100 @@ export class AuthService {
   }
 
   /**
+   * Synchronously resolve username/identifier -> @careernexus.com or admin email
+   * before signInWithPassword without blocking pre-auth database round-trips.
+   */
+  private resolveTargetLoginEmail(identifier: string): string {
+    const cleanId = identifier.trim().toLowerCase();
+
+    // Handle direct admin username resolution
+    if (cleanId === 'cnexadmin' || cleanId === 'cnexadmin2' || cleanId === 'cnexadmin@gmail.com') {
+      return 'cnexadmin@gmail.com';
+    }
+    if (
+      cleanId === 'admin' ||
+      cleanId === 'admin001' ||
+      cleanId === 'admin001@careernexus.com' ||
+      cleanId === 'admin@careernexus.com'
+    ) {
+      return 'admin001@careernexus.com';
+    }
+    if (!identifier.includes('@')) {
+      // Default to @careernexus.com domain for standard usernames
+      return `${identifier}@careernexus.com`;
+    }
+    return identifier;
+  }
+
+  /**
+   * Minimal critical-path lookup fetching ONLY fields required to authorize & pick destination route.
+   * Secondary profile hydration & writes run asynchronously after redirect begins.
+   */
+  private async fetchCoreUserForRedirect(authUser: any): Promise<User | null> {
+    let role: UserRole = (authUser.user_metadata?.['role'] as UserRole) || 'student';
+    let fullName: string =
+      authUser.user_metadata?.['full_name'] || authUser.email?.split('@')[0] || 'Placement User';
+    let avatarUrl: string | undefined = authUser.user_metadata?.['avatar_url'] || undefined;
+    let isActive = true;
+    let status = 'active';
+
+    const client = this.supabase.getClient();
+    if (client) {
+      try {
+        const { data, error } = await client
+          .from('users')
+          .select('role, full_name, avatar_url, status, is_active')
+          .eq('id', authUser.id)
+          .maybeSingle();
+
+        if (data && !error) {
+          if (data.is_active === false || data.status === 'deactivated') {
+            await this.supabase.auth?.signOut();
+            this.clearUserSession();
+            this.toast.error(
+              'Account Suspended',
+              'Your account has been deactivated. Please contact the administrator.'
+            );
+            this.ngZone.run(() => this.router.navigate(['/login']));
+            return null;
+          }
+          if (data.role && ['student', 'alumni', 'recruiter', 'admin'].includes(data.role)) {
+            role = data.role as UserRole;
+          }
+          fullName = data.full_name || fullName;
+          avatarUrl = data.avatar_url || avatarUrl;
+          isActive = data.is_active ?? true;
+          status = data.status || 'active';
+        }
+      } catch (e) {
+        console.warn('Fast role lookup fallback to session metadata:', e);
+      }
+    }
+
+    return {
+      id: authUser.id,
+      username:
+        authUser.user_metadata?.['username'] || authUser.email?.split('@')[0] || '',
+      email: authUser.email || '',
+      role,
+      fullName,
+      avatarUrl,
+      phone: authUser.user_metadata?.['phone'] || undefined,
+      department: authUser.user_metadata?.['department'] || undefined,
+      company: authUser.user_metadata?.['company'] || undefined,
+      designation: authUser.user_metadata?.['designation'] || undefined,
+      rollNumber: authUser.user_metadata?.['roll_number'] || undefined,
+      isActive,
+      status: status as any,
+      createdAt: authUser.created_at || new Date().toISOString()
+    };
+  }
+
+  /**
    * Production Login Flow:
    * Strictly uses Supabase Auth GoTrue (supabase.auth.signInWithPassword).
-   * No fallback, mock, or local credentials allowed.
+   * Critical path contains only synchronous username resolution, signInWithPassword,
+   * and minimal role/status fetch before immediate dashboard redirect.
    */
   async login(usernameOrEmail: string, password?: string): Promise<boolean> {
     const identifier = (usernameOrEmail || '').trim();
@@ -397,48 +509,7 @@ export class AuthService {
     this.isLoading.set(true);
 
     try {
-      let targetEmail = identifier;
-
-      // Handle direct admin username resolution
-      if (cleanId === 'cnexadmin' || cleanId === 'cnexadmin2' || cleanId === 'cnexadmin@gmail.com') {
-        targetEmail = 'cnexadmin@gmail.com';
-      } else if (cleanId === 'admin' || cleanId === 'admin001' || cleanId === 'admin001@careernexus.com' || cleanId === 'admin@careernexus.com') {
-        targetEmail = 'admin001@careernexus.com';
-      } else if (!identifier.includes('@')) {
-        // If user provided a username or roll number without '@', resolve to full email
-        const client = this.supabase.getClient();
-        if (client) {
-          try {
-            // First check if identifier matches a student roll_number
-            const { data: studentRow } = await client
-              .from('students')
-              .select('email')
-              .ilike('roll_number', identifier)
-              .maybeSingle();
-
-            if (studentRow?.email) {
-              targetEmail = studentRow.email;
-            } else {
-              const { data: userRow } = await client
-                .from('users')
-                .select('email')
-                .or(`username.ilike.${identifier},email.ilike.${identifier}@%`)
-                .maybeSingle();
-
-              if (userRow?.email) {
-                targetEmail = userRow.email;
-              } else {
-                // Default to @careernexus.com domain for standard usernames
-                targetEmail = `${identifier}@careernexus.com`;
-              }
-            }
-          } catch {
-            targetEmail = `${identifier}@careernexus.com`;
-          }
-        } else {
-          targetEmail = `${identifier}@careernexus.com`;
-        }
-      }
+      const targetEmail = this.resolveTargetLoginEmail(identifier);
 
       // 1. Authenticate strictly through Supabase Auth GoTrue (with timeout guard)
       const { data, error } = await this.withTimeout(
@@ -457,18 +528,30 @@ export class AuthService {
         return false;
       }
 
-      // 2. Synchronize user state with database profile (validates active status)
-      // Authoritatively queries public.users by auth.uid() before any redirect
-      const syncedUser = await this.syncSupabaseUser(data.user);
+      // 2. Fetch minimal role + active status needed for secure routing
+      this.skipNextSignedInUserId = data.user.id;
+      const fastUser = await this.fetchCoreUserForRedirect(data.user);
 
-      if (!syncedUser || syncedUser.isActive === false || syncedUser.status === 'deactivated') {
+      if (!fastUser || fastUser.isActive === false || fastUser.status === 'deactivated') {
         const errMsg = this.lastAuthError() || 'Account is inactive or deactivated.';
         this.lastAuthError.set(errMsg);
         return false;
       }
 
-      this.toast.success('Login Successful', `Welcome back, ${syncedUser.fullName || data.user.email}!`);
-      this.redirectByRole(syncedUser.role);
+      // 3. Synchronize signals/session before instant navigation (guards read synchronously)
+      this.hasVerifiedSession = true;
+      this.setUser(fastUser);
+      this.initPromise = Promise.resolve(fastUser);
+      this.isLoading.set(false);
+
+      this.toast.success('Login Successful', `Welcome back, ${fastUser.fullName || data.user.email}!`);
+      this.redirectByRole(fastUser.role);
+
+      // 4. Hydrate secondary profile fields in background without blocking navigation
+      void this.syncSupabaseUser(data.user).catch(err => {
+        console.warn('Non-blocking background profile hydration warning:', err);
+      });
+
       return true;
     } catch (err: any) {
       const msg = this.formatAuthError(err, 'Authentication service error');
@@ -583,13 +666,19 @@ export class AuthService {
         }
 
         if (activeSessionUser) {
-          try {
-            await this.syncSupabaseUser(activeSessionUser);
-          } catch (syncErr) {
-            console.warn('Non-blocking profile sync warning after signUp:', syncErr);
+          this.skipNextSignedInUserId = activeSessionUser.id;
+          const fastUser = await this.fetchCoreUserForRedirect(activeSessionUser);
+          if (fastUser) {
+            this.hasVerifiedSession = true;
+            this.setUser(fastUser);
+            this.initPromise = Promise.resolve(fastUser);
           }
+          this.isLoading.set(false);
           this.toast.success('Account Created', `Welcome to AXIOM, ${data.fullName}!`);
-          this.redirectByRole(safeRole);
+          this.redirectByRole(fastUser?.role || safeRole);
+          void this.syncSupabaseUser(activeSessionUser).catch(syncErr => {
+            console.warn('Non-blocking profile sync warning after signUp:', syncErr);
+          });
           return true;
         }
 
@@ -681,7 +770,9 @@ export class AuthService {
   }
 
   redirectByRole(role: UserRole) {
-    this.router.navigate([this.getRoleDashboardRoute(role)]);
+    this.ngZone.run(() => {
+      void this.router.navigate([this.getRoleDashboardRoute(role)]);
+    });
   }
 
   async sendPasswordReset(email: string): Promise<{ ok: boolean; error?: string }> {

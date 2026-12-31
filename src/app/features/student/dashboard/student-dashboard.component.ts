@@ -2,6 +2,7 @@ import { Component, inject, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, Router } from '@angular/router';
 import { StudentService } from '../../../core/services/student.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { JobService } from '../../../core/services/job.service';
 import { ApplicationService } from '../../../core/services/application.service';
 import { TaskService } from '../../../core/services/task.service';
@@ -592,6 +593,7 @@ import { StatusTimelineComponent } from '../../../shared/ui/status-timeline.comp
 })
 export class StudentDashboardComponent implements OnInit {
   studentService = inject(StudentService);
+  private authService = inject(AuthService);
   jobService = inject(JobService);
   applicationService = inject(ApplicationService);
   taskService = inject(TaskService);
@@ -604,23 +606,25 @@ export class StudentDashboardComponent implements OnInit {
 
   student = this.studentService.currentStudent;
 
-  async ngOnInit() {
-    await this.loadLiveDashboardData();
+  ngOnInit(): void {
+    void this.loadLiveDashboardData();
   }
 
   async loadLiveDashboardData() {
-    const auth = this.supabase.auth;
-    if (!auth) return;
-
     try {
-      const userRes = await auth.getUser();
-      const user = userRes?.data?.user;
-      if (!user) return;
+      let userId = this.authService.currentUser()?.id || '';
+      if (!userId && this.supabase.auth) {
+        const userRes = await this.supabase.auth.getUser();
+        userId = userRes?.data?.user?.id || '';
+      }
+      if (!userId) return;
 
-      await this.studentService.loadStudentForCurrentUser();
-      await this.applicationService.fetchApplicationsFromDatabase();
-      await this.taskService.fetchTasksFromDatabase();
-      await this.jobService.fetchJobsFromDatabase();
+      await Promise.allSettled([
+        this.studentService.loadStudentForCurrentUser(),
+        this.applicationService.fetchApplicationsFromDatabase(),
+        this.taskService.fetchTasksFromDatabase(),
+        this.jobService.fetchJobsFromDatabase()
+      ]);
     } catch (err) {
       console.warn('Live data fetch error on student dashboard:', err);
     }

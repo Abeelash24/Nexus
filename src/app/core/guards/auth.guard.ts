@@ -12,8 +12,12 @@ export const authGuard: CanActivateFn = async (route, _state): Promise<boolean |
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  // 1. Ensure user and authoritative role are fully loaded from Supabase and public.users
-  const user = await authService.ensureInitialized();
+  // 1. Fast in-memory path when login/session was already verified cleanly;
+  // falls back to ensureInitialized() on hard reloads or deep links.
+  let user = authService.hasVerifiedInMemorySession() ? authService.currentUser() : null;
+  if (!user) {
+    user = await authService.ensureInitialized();
+  }
 
   // 2. Authentication check
   if (!user || !authService.isAuthenticated()) {
